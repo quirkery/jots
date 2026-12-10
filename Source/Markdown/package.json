@@ -1,0 +1,17 @@
+{
+  "name": "suishouji-markdown",
+  "private": true,
+  "scripts": {
+    "build": "esbuild index.js --bundle --platform=neutral --format=iife --minify --target=safari16 --outfile=../Resources/gfm.js && node licenses.cjs"
+  },
+  "dependencies": {
+    "hast-util-to-html": "9.0.5",
+    "mdast-util-to-hast": "13.2.1",
+    "remark-gfm": "4.0.1",
+    "remark-parse": "11.0.0",
+    "unified": "11.0.5"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.1"
+  }
+}

@@ -1,0 +1,24 @@
+# macOS metadata and local build output
+.DS_Store
+*.app/
+/.build/
+/dist/
+/release/
+/Source/.build/
+/Source/dist/
+
+# Local dependencies and test caches
+node_modules/
+__pycache__/
+*.pyc
+
+# Local signing credentials
+.env
+.env.*
+!.env.example
+*.cer
+*.pfx
+*.p12
+*.p8
+*.keychain
+*.keychain-db
