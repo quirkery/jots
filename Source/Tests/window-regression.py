@@ -1,14 +1,21 @@
 from pathlib import Path
 s=(Path(__file__).resolve().parent.parent/'Sources/main.swift').read_text()
-controls=s[s.index('    func cancelAutoHide()'):s.index('    var preferredScreen:')].replace('@objc ','')
-policy=s[s.index('    func requestAutoHide()'):s.index('    func windowDidResignKey(')]
+controls=s[s.index('    func hide()'):s.index('    var preferredScreen:')].replace('@objc ','')
+policy=s[s.index('    func windowDidResignKey('):s.index('    func windowDidBecomeKey(')]
+pin=s[s.index('    func applyPinState()'):s.index('    func windowShouldClose(')]
 geometry=s[s.index('    func fittedFrame('):s.index('    func initialFrame(')]
 script='''import Foundation
-import CoreGraphics
-final class FakePanel {
+import AppKit
+final class FakePanel: NSObject {
  var minSize = NSSize(width: 420, height: 320)
  var isVisible = true
+ var isMiniaturized = false
  var isKeyWindow = false
+ var isFloatingPanel = false
+ var level: NSWindow.Level = .normal
+ var collectionBehavior: NSWindow.CollectionBehavior = []
+ var raises = 0
+ func orderFrontRegardless() { raises += 1 }
  var hides = 0
  var shows = 0
  func orderOut(_ sender: Any?) { isVisible = false; isKeyWindow = false; hides += 1 }
@@ -17,12 +24,13 @@ final class Subject {
  var panel = FakePanel()
  var isPinned = false
  var fullscreenInProgress = false
+ var isFullscreen = false
  var fullscreenRequests = 0
  func toggleFullscreen() { fullscreenRequests += 1 }
  func updatePrivacy() {}
- var pendingAutoHide: DispatchWorkItem?
- func show() { cancelAutoHide(); panel.isVisible = true; panel.isKeyWindow = true; panel.shows += 1 }
-'''+controls+policy+geometry+'''}
+ func js(_ function: String, _ args: [Any]) {}
+ func show() { panel.isVisible = true; panel.isMiniaturized = false; panel.isKeyWindow = true; panel.shows += 1 }
+'''+controls+policy.replace('as? NSWindow', 'as? FakePanel')+pin+geometry+'''}
 let subject = Subject()
 let bounds = NSRect(x: 40, y: 24, width: 800, height: 620)
 let normal = NSRect(x: 85, y: 100, width: 480, height: 370)
@@ -30,33 +38,34 @@ precondition(subject.fittedFrame(normal, within: bounds) == normal, "visible sav
 let offScreen = NSRect(x: 900, y: -100, width: 1000, height: 50)
 precondition(subject.fittedFrame(offScreen, within: bounds) == NSRect(x: 40, y: 24, width: 800, height: 320), "offscreen or oversized saved frame must use available bounds")
 print("PASS: preserve visible window geometry and clamp offscreen frames")
-var steps: [() -> Void] = [
- { subject.requestAutoHide(); subject.toggle() },
- { precondition(!subject.panel.isVisible && subject.panel.hides == 1 && subject.panel.shows == 0, "visible icon click must hide once without reopening")
-   subject.toggle(); subject.requestAutoHide() },
- { precondition(subject.panel.isVisible && subject.panel.hides == 1 && subject.panel.shows == 1, "freshly opened focused window must stay open")
-   subject.panel.isKeyWindow = false; subject.requestAutoHide() },
- { precondition(!subject.panel.isVisible && subject.panel.hides == 2, "outside focus loss must hide")
-   subject.show(); subject.isPinned = true; subject.panel.isKeyWindow = false; subject.requestAutoHide() },
- { precondition(subject.panel.isVisible && subject.panel.hides == 2, "pinned window must remain visible")
-   subject.isPinned = false; subject.requestAutoHide(); subject.panel.isKeyWindow = true },
- { precondition(subject.panel.isVisible && subject.panel.hides == 2, "regained focus must prevent stale auto-hide")
-   subject.panel.isKeyWindow = false; subject.requestAutoHide(); subject.hide(); subject.show() },
- { precondition(subject.panel.isVisible && subject.panel.hides == 3, "manual hide followed by show must cancel old auto-hide")
-   subject.fullscreenInProgress = true; subject.panel.isKeyWindow = false; subject.requestAutoHide() },
- { precondition(subject.panel.isVisible && subject.panel.hides == 3, "fullscreen focus loss must leave the window visible")
-   subject.hide()
-   precondition(subject.panel.isVisible && subject.fullscreenRequests == 1, "manual hide in fullscreen requests a native exit")
-   print("PASS: visibility toggles, focus recovery, pinned visibility, and fullscreen focus protection"); exit(0) }
-]
-func next() {
- guard !steps.isEmpty else { return }
- let step = steps.removeFirst()
- step()
- DispatchQueue.main.async { next() }
-}
-DispatchQueue.main.async { next() }
-dispatchMain()
+subject.applyPinState()
+precondition(subject.panel.level == .normal && !subject.panel.isFloatingPanel)
+precondition(subject.panel.collectionBehavior == [.moveToActiveSpace, .fullScreenPrimary])
+subject.windowDidResignKey(Notification(name: NSWindow.didResignKeyNotification, object: subject.panel))
+subject.applicationDidResignActive(Notification(name: NSApplication.didResignActiveNotification))
+precondition(subject.panel.isVisible && subject.panel.hides == 0, "focus loss must leave a normal window visible")
+subject.togglePin()
+precondition(subject.panel.isVisible && subject.panel.isFloatingPanel && subject.panel.level == .floating)
+precondition(subject.panel.collectionBehavior == [.canJoinAllSpaces, .fullScreenAuxiliary] && subject.panel.raises == 1)
+subject.togglePin()
+precondition(subject.panel.isVisible && !subject.panel.isFloatingPanel && subject.panel.level == .normal)
+precondition(subject.panel.collectionBehavior == [.moveToActiveSpace, .fullScreenPrimary] && subject.panel.raises == 1)
+subject.toggle()
+precondition(!subject.panel.isVisible && subject.panel.hides == 1)
+subject.toggle()
+precondition(subject.panel.isVisible && subject.panel.shows == 1)
+subject.panel.isMiniaturized = true
+subject.toggle()
+precondition(!subject.panel.isMiniaturized && subject.panel.shows == 2, "menu toggle restores a minimized window")
+subject.fullscreenInProgress = true
+subject.togglePin()
+precondition(subject.panel.level == .normal && subject.panel.raises == 1)
+subject.hide()
+precondition(subject.panel.isVisible && subject.fullscreenRequests == 1, "manual hide in fullscreen requests a native exit")
+subject.fullscreenInProgress = false
+subject.applyPinState()
+precondition(subject.panel.level == .floating && subject.panel.raises == 2)
+print("PASS: normal focus loss, pin and unpin levels, manual visibility, and restored pin after fullscreen")
 '''
 
 assert 'button.sendAction(on: [.leftMouseDown, .rightMouseUp])' in s

@@ -8,22 +8,27 @@ const parser = unified().use(remarkParse).use(remarkGfm)
 const cardMarker = '<!-- jots:card -->'
 const minCardHeight = 96
 const maxCardHeight = 16000
-const tagPattern = /<!-- jots:card( first)?( folded)?(?: height=(\d+))? -->/
+const tagPattern = /<!-- jots:card((?:[ \t]+(?:first|folded|height=\d+|(?:bg|fg)=#[\da-fA-F]{6}))*)[ \t]+-->/
 const element = (tagName, properties, children) => ({type: 'element', tagName, properties, children})
 const text = value => ({type: 'text', value})
 
 function parseTag(value) {
   const match = value.trim().match(tagPattern)
   if (!match || match[0] !== value.trim()) return
-  const height = Number(match[3])
-  return {first: !!match[1], folded: !!match[2],
+  const attributes = new Map(match[1].trim().split(/[ \t]+/).map(attribute => attribute.split('=')))
+  const height = Number(attributes.get('height'))
+  return {first: attributes.has('first'), folded: attributes.has('folded'),
     height: height >= minCardHeight && height <= maxCardHeight ? height : undefined,
-    hasLayout: !!(match[1] || match[2] || match[3])}
+    bg: attributes.get('bg'), fg: attributes.get('fg'), hasLayout: !!match[1]}
 }
 
-function writeTag(line, {first = false, folded = false, height} = {}) {
+function writeTag(line, {first = false, folded = false, height, bg, fg} = {}) {
+  const original = line && parseTag(line)
+  if (original && original.first === first && original.folded === folded &&
+    original.height === height && original.bg === bg && original.fg === fg) return line
   const tag = '<!-- jots:card' + (first ? ' first' : '') + (folded ? ' folded' : '') +
-    (height === undefined ? '' : ' height=' + height) + ' -->'
+    (height === undefined ? '' : ' height=' + height) +
+    (bg ? ' bg=' + bg : '') + (fg ? ' fg=' + fg : '') + ' -->'
   return line ? line.replace(tagPattern, tag) : tag
 }
 
@@ -87,7 +92,7 @@ function definitions(source) {
 
 const generatedFooter = node => node.type === 'element' && node.properties.dataFootnotes !== undefined
 
-function render(source, sharedDefinitions = [], editing = false) {
+function render(source, sharedDefinitions = [], editing = false, trackInline = false) {
   // Put shared definitions before the card so they stay outside any open fence.
   const original = parser.parse(source)
   const defined = new Set(original.children
@@ -193,7 +198,8 @@ function render(source, sharedDefinitions = [], editing = false) {
       }
       node.properties.referrerPolicy = 'no-referrer'
     }
-    if (parent === documentTree && node.position) {
+    if (node.position && (parent === documentTree ||
+      (trackInline && ['strong', 'em', 'del', 'code'].includes(node.tagName) && parent.tagName !== 'pre'))) {
       node.properties.dataMdStart = node.position.start.offset - prefix.length
       node.properties.dataMdEnd = node.position.end.offset - prefix.length
     } else if (generatedFooter(node)) {

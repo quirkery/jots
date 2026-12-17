@@ -23,8 +23,10 @@ run(`function el(tag,children=[]){return {nodeType:1,tagName:tag,childNodes:chil
 assert.equal(run("markdown(el('P',[el('BR')]))"),'\n');
 assert.equal(run("markdown(el('DIV',[el('P',[txt('one')])]))"),'one\n');
 assert.equal(run("sourceOf({childNodes:[el('P',[txt('one')]),el('P',[el('BR')]),el('P',[txt('two')])]})"),'one\n\ntwo');
+assert.equal(run("sourceOf({childNodes:[txt('one'),el('DIV',[txt('two')]),el('DIV',[txt('three')])]})"),'one\ntwo\nthree');
 assert.match(run("render('one\\n\\ntwo')"),/>one<\/p><p [^>]*>two<\/p>/);
 assert.ok(!html.includes('class="appmark" src='));assert.ok(!html.includes('<h1>随手记</h1>'));
+assert.ok(!html.includes('id="fullscreenButton"'));
 // Forward Delete is explicit; Backspace retains the platform's backward-delete behavior.
 context.ev={key:'Delete',preventDefault(){this.prevented=true;}};run('sourceMode=false;handleEditingKey(ev,null)');assert.equal(commands.at(-1),'forwardDelete');assert.ok(context.ev.prevented);
 context.ev={key:'Backspace'};assert.equal(run('handleEditingKey(ev,null)'),false);
@@ -147,11 +149,22 @@ assert.equal(run('folded.has(1)'),false);
 assert.equal(run('cardHeights.get(1)'),260);
 console.log('PASS: portable card tags, legacy migration, front matter, CRLF, and raw layout edits');
 
+context.colored='\uFEFF---\r\ntitle: Notes\r\n---\r\n<!-- jots:card fg=#123ABC first bg=#F5E5AD -->\r\n'
+ + '# 第一张\r\n\r\n<!-- jots:card folded height=240 bg=#b8d9f0 -->\r\n\r\n- [ ] 第二张';
+assert.equal(run('updateBlocks(colored); documentSource()'),context.colored);
+assert.equal(run('layoutInFile&&cardColors.get(0).fg==="#123ABC"&&cardColors.get(1).bg==="#b8d9f0"'),true);
+assert.match(run('moveBlock(1,0); documentSource()'),/<!-- jots:card first folded height=240 bg=#b8d9f0 -->/);
+assert.match(run('documentSource()'),/<!-- jots:card bg=#F5E5AD fg=#123ABC -->/);
+assert.equal(run('updateBlocks(colored); cardColors.delete(0); documentSource().includes("#123ABC")'),false);
+context.coloredFence=fence+'md\n<!-- jots:card bg=#ffffff -->\n'+fence;
+assert.equal(run('updateBlocks(coloredFence); blocks.length===1&&cardColors.size===0'),true);
+console.log('PASS: independent card colors, portable tags, reset, reorder, and fenced markers');
+
 const scroller={scrollTop:20,scrollHeight:300,clientHeight:100};
 let pageScroll=0;
 context.scrollBy=(_x,y)=>{pageScroll+=y;};
 function wheel(timeStamp,deltaY){
- const event={timeStamp,deltaY,deltaX:0,deltaMode:0,target:{closest:()=>scroller},preventDefault(){this.prevented=true;}};
+ const event={timeStamp,deltaY,deltaX:0,deltaMode:0,target:{closest:selector=>selector.includes('.fixed-height')?scroller:null},preventDefault(){this.prevented=true;}};
  listeners.wheel[0](event);
  return !!event.prevented;
 }

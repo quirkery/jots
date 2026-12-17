@@ -26,6 +26,8 @@ npm --prefix Markdown run build
 node Tests/editor-regression.cjs
 node Tests/ime-regression.cjs
 python3 Tests/window-regression.py
+xcrun swiftc -swift-version 5 -framework Cocoa -framework WebKit -module-cache-path "$STAGING/module-cache" Tests/webkit-editor-regression.swift -o "$STAGING/webkit-editor-regression"
+"$STAGING/webkit-editor-regression" Resources/editor.html
 
 JOTS_VERSION=$VERSION JOTS_BUILD_NUMBER=$BUILD_NUMBER JOTS_APP_DIR=$STAGING zsh build.sh
 ditto -c -k --keepParent "$STAGING/随手记.app" "$STAGING/$ARCHIVE"

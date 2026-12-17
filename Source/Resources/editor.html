@@ -19,28 +19,46 @@ header{height:38px;min-height:38px}header h1,#filename{pointer-events:none}heade
 .render input[data-task-offset]{pointer-events:auto;cursor:pointer;margin:0 .3em 0 0;vertical-align:baseline}
 .render[contenteditable=true] input[type=checkbox]{pointer-events:none}
 .card{padding:0}
-.card-heading{display:flex;align-items:center;gap:8px;width:100%;min-height:28px;padding:3px 10px 3px 16px;border:0;border-radius:12px 12px 0 0;background:none;text-align:left;touch-action:none}
+.card-heading{display:flex;align-items:center;gap:8px;width:100%;min-height:28px;padding:3px 42px 3px 16px;border:0;border-radius:12px 12px 0 0;background:none;text-align:left;touch-action:none}
 .card-heading:hover{background:var(--line);filter:none}
 .card-heading:focus-visible,.render input:focus-visible{outline:2px solid #87967c}
 .card-heading:focus-visible{outline-offset:-2px}
 .card-heading .grip{margin-inline-start:auto;line-height:19px;opacity:.65;font-size:17px;cursor:grab}
 .card > .render{margin:0 20px 17px}
+.card{background:var(--card-bg,var(--card));color:var(--ink)}
+.card.has-text-color{--ink:var(--card-fg);--link:var(--card-fg);--bold:var(--card-fg)}
+.card-color-button{position:absolute;inset:2px 5px auto auto;width:28px;height:24px;display:grid;place-items:center;padding:0;background:transparent;border-color:transparent}
+.card.collapsed .card-color-button{top:7px}
+.card-color-button:hover{background:var(--line)}
+.card-color-button::before{content:'';width:14px;height:14px;border-radius:50%;background:conic-gradient(#d76875,#e3a84a,#83ac70,#66a5c9,#a985c4,#d76875);-webkit-mask:radial-gradient(circle,transparent 33%,black 36%)}
+.card-color-panel{position:absolute;top:29px;right:4px;width:min(260px,calc(100% - 8px));padding:10px;display:grid;gap:9px;background:var(--surface,#f3f1e7);border:1px solid var(--line);border-radius:10px;box-shadow:0 4px 20px #0003;color:var(--theme-ink,#34362f);font-size:12px}
+.card.color-open{z-index:4}
+.card.collapsed .card-color-panel{top:39px}
+.card .card-color-panel.above{top:auto;bottom:calc(100% + 4px)}
+#titlebar{z-index:5}
+.card-color-target,.card-color-presets{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.card-color-target .reset-color{margin-inline-start:auto}
+.card-color-presets button{width:23px;height:23px;padding:0;border-color:#7778;border-radius:50%;background:var(--swatch)}
+.card-color-presets button[aria-pressed=true]{background:var(--swatch);outline:2px solid currentColor;outline-offset:1px}
+.card-color-slider{display:grid;grid-template-columns:2em minmax(0,1fr) 2em;gap:5px;align-items:center}
+.card-color-slider input{width:100%;margin:0;accent-color:var(--channel)}
+.card-color-slider output{text-align:right;font-variant-numeric:tabular-nums}
 .card.collapsed{min-height:0}
 .card.collapsed .card-heading{min-height:38px;border-radius:inherit;font-size:var(--text-size)}
 .card-summary{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .card-summary[hidden],.render[hidden],[hidden]{display:none}
 .card.fixed-height:not(.collapsed){display:flex;flex-direction:column;height:var(--card-height)}
 .card.fixed-height > .card-heading{flex:none}
-.card.fixed-height > .render{flex:1;min-height:0;margin:0 0 12px;padding:0 20px;overflow:auto;overscroll-behavior-y:contain}
+.card.fixed-height > .card-content{flex:1;min-height:0;margin:0 0 12px;padding:0 20px;overflow:auto;overscroll-behavior-y:contain}
 .card-resize{position:absolute;inset:auto 5px 0;height:12px;display:grid;place-items:center;cursor:ns-resize;touch-action:none;user-select:none;-webkit-user-select:none}
 .card-resize[hidden]{display:none}
 .card-resize::after{content:'';width:28px;height:2px;border-radius:2px;background:currentColor;opacity:.24}
 .card-resize:hover::after,.card-resize:focus-visible::after,.card.resizing .card-resize::after{opacity:.65}
 .card-resize:focus-visible{outline:2px solid #87967c;outline-offset:-2px;border-radius:5px}
 .card.resizing{user-select:none;-webkit-user-select:none}
-html,.card.fixed-height > .render,#sourceEditor{scrollbar-width:none}
+html,.card.fixed-height > .card-content,#sourceEditor{scrollbar-width:none}
 html::-webkit-scrollbar,
-.card.fixed-height > .render::-webkit-scrollbar,
+.card.fixed-height > .card-content::-webkit-scrollbar,
 #sourceEditor::-webkit-scrollbar{display:none}
 .scroll-progress{position:absolute;width:2px;pointer-events:none;color:var(--ink);opacity:.36}
 .scroll-progress::after{content:'';position:absolute;left:0;right:0;top:var(--progress-start);height:var(--progress-size);border-radius:2px;background:currentColor}
@@ -73,7 +91,7 @@ main{grid-template-columns:minmax(0,1fr)}
 }
 @supports(color:color-mix(in srgb,black,white)){
  .render{
-  --muted:color-mix(in srgb,var(--ink) 70%,var(--surface,#f3f1e7));
+  --muted:color-mix(in srgb,var(--ink) 78%,var(--card-bg,var(--surface,#f3f1e7)));
   --tint:color-mix(in srgb,var(--ink) 5%,transparent);
   --accent-tint:color-mix(in srgb,var(--link,#39665e) 8%,transparent);
  }
@@ -107,12 +125,12 @@ main{grid-template-columns:minmax(0,1fr)}
 .render [data-footnotes] h2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .render .card-marker{display:flex;align-items:center;gap:9px;margin:.65em 0;color:var(--muted);font-size:.75em;user-select:none;-webkit-user-select:none}
 .render .card-marker::before,.render .card-marker::after{content:'';flex:1;border-top:1px dashed var(--link,#39665e);opacity:.5}
-</style><header id="titlebar"><span id="filename"></span><span class="spacer"></span><button id="pinButton" aria-pressed="false" onclick="bridge('pin')" title="置顶后不会自动收起">置顶</button><button id="fullscreenButton" onclick="bridge('fullscreen')">全屏</button><button id="sourceButton" type="button" aria-pressed="false" onclick="toggleSource()" title="编辑时显示整份 Markdown 原文">原文</button><button onclick="insertTable()">插入表格</button><button id="insertDividerButton" type="button" onclick="insertCardDivider()" disabled aria-label="插入卡片分隔符" title="在当前位置插入卡片分隔符">分隔符</button><button id="privacyButton" type="button" aria-pressed="false" onclick="bridge('privacy')" title="开启隐私模式，鼠标移开窗口时模糊便签">隐私</button><button onclick="bridge('settings')">设置</button><button onclick="bridge('hide')" title="隐藏（Esc）">收起</button></header><div id="formatbar" class="floating" role="toolbar" aria-label="文字格式" hidden>
+</style><header id="titlebar"><span id="filename"></span><span class="spacer"></span><button id="pinButton" aria-pressed="false" onclick="bridge('pin')" title="让便签显示在普通窗口上方">置顶</button><button id="sourceButton" type="button" aria-pressed="false" onclick="toggleSource()" title="编辑时显示整份 Markdown 原文">原文</button><button onclick="insertTable()">插入表格</button><button id="insertDividerButton" type="button" onclick="insertCardDivider()" disabled aria-label="插入卡片分隔符" title="在当前位置插入卡片分隔符">分隔符</button><button id="privacyButton" type="button" aria-pressed="false" onclick="bridge('privacy')" title="开启隐私模式，鼠标移开窗口时模糊便签">隐私</button><button onclick="bridge('settings')">设置</button><button onclick="bridge('hide')" title="隐藏（Esc）">收起</button></header><div id="formatbar" class="floating" role="toolbar" aria-label="文字格式" hidden>
 <button data-format="bold" title="加粗（⌘B）"><b>B</b></button><button data-format="italic" title="斜体（⌘I）"><i>I</i></button><button data-format="strikeThrough" title="删除线"><s>S</s></button><button data-format="h2" title="二级标题">H2</button><button data-format="h3" title="三级标题">H3</button><button data-format="insertUnorderedList" title="无序列表">• 列表</button><button data-format="insertOrderedList" title="有序列表">1. 列表</button><button data-format="task" title="待办列表">☐ 待办</button><button data-format="blockquote" title="引用">引用</button><button data-format="code" title="行内代码">代码</button><button data-format="pre" title="代码块">代码块</button><button data-format="link" title="链接">链接</button><button data-format="removeFormat" title="清除行内格式">清除</button><span id="linkbox" hidden><input id="linkurl" type="url" aria-label="链接地址" placeholder="https://example.com" style="width:190px"><button data-format="applyLink">确认</button><button data-format="cancelLink">取消</button></span></div>
 <div id="tablebar" class="floating" role="toolbar" aria-label="表格操作" hidden><button data-table="row">＋ 行</button><button data-table="column">＋ 列</button></div><div id="error"></div><main id="cards"></main><section id="sourceWrap" hidden><textarea id="sourceEditor" aria-label="Markdown 原文编辑" spellcheck="false"></textarea><span id="sourceScrollProgress" class="scroll-progress" aria-hidden="true" hidden></span></section><footer><button id="addCardButton" onclick="addCard()">＋ 新分组</button><span id="status">自动保存 · 双击原位编辑 · Esc 完成</span></footer><span id="windowScrollProgress" class="scroll-progress" aria-hidden="true" hidden></span><script src="gfm.js"></script><script>
 let blocks=[],separators=[],active=-1,editor=null,sourceMode=false,sourceSavedValue='';
 let folded=new Set(),cardHeights=new Map(),noteID='',documentRevision=0,editorSnapshot=null;
-let firstCardTag='',layoutInFile=false;
+let firstCardTag='',layoutInFile=false,cardColors=new Map(),openColorPicker=null;
 const {minCardHeight,maxCardHeight}=jotsMarkdown;
 const wheelGestureGap=180;
 let cardWheel=null,resizingCard=null,resizeScrollSpace=0;
@@ -122,9 +140,9 @@ const cardSeparator='\n\n'+jotsMarkdown.cardMarker+'\n\n';const $=id=>document.g
 function documentSource(){
  const newline=blocks[0]?.match(/\r\n|[\r\n]/)?.[0]??separators[0]?.match(/\r\n|[\r\n]/)?.[0]??'\n';
  return blocks.reduce((text,block,i)=>{
-  const layout={folded:folded.has(i),height:cardHeights.get(i)};
+  const layout={folded:folded.has(i),height:cardHeights.get(i),...cardColors.get(i)};
   if(i===0){
-   if(!firstCardTag&&!layout.folded&&layout.height===undefined)return block;
+   if(!firstCardTag&&!layout.folded&&layout.height===undefined&&!layout.bg&&!layout.fg)return block;
    const at=jotsMarkdown.headerOffset(block);
    const before=block.slice(0,at),after=block.slice(at);
    const tag=jotsMarkdown.writeTag(firstCardTag,{first:true,...layout});
@@ -144,15 +162,16 @@ function updateBlocks(text){
  firstCardTag=next.header;layoutInFile=next.layouts.some(layout=>layout.hasLayout);
  folded=new Set(next.layouts.flatMap((layout,i)=>layout.folded?[i]:[]));
  cardHeights=new Map(next.layouts.flatMap((layout,i)=>layout.height===undefined?[]:[[i,layout.height]]));
+ cardColors=new Map(next.layouts.flatMap(({bg,fg},i)=>bg||fg?[[i,{bg,fg}]]:[]));
 }
 let definitionCache=new Map();
-function render(md, index=active, editing=false){
+function render(md, index=active, editing=false, trackInline=false){
  const shared=blocks.flatMap((block,i)=>{
   if(i===index)return [];
   if(!definitionCache.has(block))definitionCache.set(block,jotsMarkdown.definitions(block));
   return definitionCache.get(block);
  });
- return jotsMarkdown.render(md,shared,editing)||'<p class="empty">双击这里，写点什么…</p>';
+ return jotsMarkdown.render(md,shared,editing,trackInline)||'<p class="empty">双击这里，写点什么…</p>';
 }
 function taskUpdate(source,offset,checked){
  if(!Number.isInteger(offset)||!/^\[[ xX]\]$/.test(source.slice(offset-1,offset+2)))return source;
@@ -162,13 +181,15 @@ function taskUpdate(source,offset,checked){
 }
 
 const CARET='\uE000';
+const TYPING_BOUNDARY='\u200B';
 let composing=false,formatting=false,history=[],historyIndex=-1;
 function markdown(node){
  if(node.nodeType===Node.TEXT_NODE)return node.nodeValue;
  if(node.nodeType!==Node.ELEMENT_NODE)return '';
  const tag=node.tagName,children=()=>Array.from(node.childNodes).map(markdown).join('');
+ if(node.hasAttribute?.('data-typing-boundary'))return children().replace(TYPING_BOUNDARY,'');
  if(node.classList.contains('card-marker'))return (node.dataset.cardTag??jotsMarkdown.cardMarker)+'\n';
- if(node.hasAttribute?.('data-divider-caret')&&!node.textContent.replace(CARET,''))return node.textContent;
+ if(node.hasAttribute?.('data-editor-placeholder')&&!node.textContent.replace(CARET,''))return node.textContent;
  if(node.classList.contains('empty')||node.classList.contains('copy-code')||node.hasAttribute?.('data-footnotes'))return '';
  if(node.classList.contains('code-block'))return children();
  if(tag==='BR')return node.hasAttribute?.('data-hard-break')?'  \n':'\n';
@@ -242,9 +263,8 @@ function appendMarkdown(left,right){
  const padding=Math.max(0,2-(left.match(/\n*$/)[0].length+right.match(/^\n*/)[0].length));
  return left+'\n'.repeat(padding)+right;
 }
-function sourceOf(root){
- if(!editorSnapshot)return Array.from(root.childNodes).map(markdown).join('').replace(/\n+$/,'');
- const {spans,trailing}=editorSnapshot;
+function sourceOf(root,trackSpan){
+ const {spans,trailing}=editorSnapshot??{spans:[],trailing:''};
  let cursor=0,output='',inserted=false;
  let pending='';
  const flush=()=>{
@@ -259,14 +279,18 @@ function sourceOf(root){
   }
   const index=Number(node.dataset?.sourceSpan??-1);
   if(index<cursor||index>=spans.length){
+   // WebKit can leave the first line as bare text and wrap subsequent lines in divs.
+   if((node.tagName==='DIV'||node.tagName==='P')&&pending&&!pending.endsWith('\n'))pending+='\n';
    pending+=markdown(node);
    continue;
   }
   flush();
   while(cursor<index)output+=spans[cursor++].before;
   const span=spans[cursor++];
-  const next=span.before+(node.outerHTML===span.html?span.raw:markdown(node).replace(/\n+$/,''));
+  const value=node.outerHTML===span.html?span.raw:markdown(node).replace(/\n+$/,'');
+  const next=span.before+value;
   output=inserted?appendMarkdown(output,next):output+next;
+  trackSpan?.(node,output.length-value.length,output.length);
   inserted=false;
  }
  flush();
@@ -292,7 +316,7 @@ function restore(marked){
   if(divider){
    let target=divider.nextElementSibling;
    if(!target?.matches('p,h1,h2,h3,h4,h5,h6')){
-    target=document.createElement('p');target.dataset.dividerCaret='';target.append(document.createElement('br'));divider.after(target);
+    target=document.createElement('p');target.dataset.editorPlaceholder='';target.append(document.createElement('br'));divider.after(target);
    }
    captureEditor(source);
    selectTextOffsets(target,0,0);
@@ -300,19 +324,83 @@ function restore(marked){
   }
  }
  editor.innerHTML=render(marked,active,true);
- const walker=document.createTreeWalker(editor,NodeFilter.SHOW_TEXT);let node;
- while(node=walker.nextNode()){
-  const offset=node.nodeValue.indexOf(CARET);if(offset<0)continue;
-  node.deleteData(offset,CARET.length);const range=document.createRange();range.setStart(node,offset);range.collapse(true);
-  const selection=window.getSelection();selection.removeAllRanges();selection.addRange(range);break;
- }
+ const caretNode=findCaret(editor);
+ if(caretNode)setEditorCaret(caretNode);
  captureEditor(marked.replace(CARET,''),marked.indexOf(CARET));
+}
+function findCaret(root){
+ const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+ for(let node=walker.nextNode();node;node=walker.nextNode()){
+  const offset=node.data.indexOf(CARET);
+  if(offset>=0)return {node,offset};
+ }
+}
+function setEditorCaret({node,offset}){
+ node.deleteData(offset,CARET.length);
+ const range=document.createRange();
+ if(!node.length&&node.previousSibling?.matches?.('strong,em,del,a,code')){
+  // WebKit otherwise inherits the previous inline element's format at its boundary.
+  const boundary=document.createElement('span');boundary.dataset.typingBoundary='';
+  node.replaceWith(boundary);boundary.append(node);node.data=TYPING_BOUNDARY;
+  range.setStart(node,1);
+ }else{
+  range.setStart(node,offset);
+ }
+ range.collapse(true);
+ const selection=getSelection();selection.removeAllRanges();selection.addRange(range);
+}
+const markdownElements='h1,h2,h3,h4,h5,h6,strong,b,em,i,del,s,strike,blockquote,code,ul,ol,li,input,hr,table,tr,th,td,img,a,.card-marker';
+const equivalentTags={B:'STRONG',I:'EM',S:'DEL',STRIKE:'DEL'};
+function renderedStructure(root){
+ return Array.from(root.querySelectorAll(markdownElements),node=>equivalentTags[node.tagName]??node.tagName).join(',');
+}
+function renderedURLs(root){
+ return Array.from(root.querySelectorAll('a,img'),node=>
+  ['href','src','alt'].map(attribute=>node.getAttribute(attribute)));
+}
+function liveRender(source,marked){
+ if(document.activeElement!==editor||!getSelection().isCollapsed||!/[#*_~>`[|+!:.=-]/.test(source))return;
+ const caretAt=marked.indexOf(CARET);
+ const clean=document.createElement('template');
+ clean.innerHTML=render(source,active,true);
+ const structure=renderedStructure(clean.content);
+ if(structure===renderedStructure(editor))return;
+ // Keep the opening fence editable until the matching closing fence is typed.
+ for(const block of clean.content.querySelectorAll('.code-block[data-md-start]')){
+  const start=Number(block.dataset.mdStart),end=Number(block.dataset.mdEnd);
+  if(caretAt<start||(caretAt>end&&marked.slice(end,caretAt).trim()))continue;
+  const raw=source.slice(start,end);
+  const [first,...lines]=raw.split(/\r\n|[\r\n]/);
+  const fence=first.match(/^ {0,3}(`{3,}|~{3,})/)?.[1];
+  const closing=lines.at(-1)?.match(/^ {0,3}(`{3,}|~{3,})[ \t]*$/)?.[1];
+  if(fence&&!closing?.startsWith(fence))return;
+ }
+ const candidate=document.createElement('template');
+ candidate.innerHTML=render(marked,active,true);
+ const caret=findCaret(candidate.content);
+ if(caret&&renderedStructure(candidate.content)===structure&&
+   candidate.content.textContent.replace(CARET,'').trimEnd()===clean.content.textContent.trimEnd()&&
+   JSON.stringify(renderedURLs(candidate.content))===JSON.stringify(renderedURLs(clean.content))){
+  if(!caret.node.parentElement?.textContent.replace(CARET,'').trim()&&
+    caret.node.parentElement?.matches('li,h1,h2,h3,h4,h5,h6,blockquote'))return;
+  const paragraph=caret.node.parentElement;
+  if(paragraph?.matches('p')&&paragraph.textContent===CARET){
+   paragraph.removeAttribute('data-md-start');paragraph.removeAttribute('data-md-end');
+   paragraph.dataset.editorPlaceholder='';paragraph.append(document.createElement('br'));
+  }
+  const scrollTop=editor.scrollTop;
+  editor.replaceChildren(candidate.content);editor.scrollTop=scrollTop;
+  setEditorCaret(caret);
+  captureEditor(source,caretAt);
+ }else if(marked===source+CARET&&clean.content.lastElementChild?.matches('.code-block,table,.card-marker')){
+  const line=document.createElement('p');line.dataset.editorPlaceholder='';
+  line.append(document.createElement('br'));
+  editor.replaceChildren(clean.content,line);captureEditor(source);selectTextOffsets(line,0,0);
+ }
 }
 function pushHistory(marked){history=history.slice(0,historyIndex+1);if(history[history.length-1]!==marked)history.push(marked);historyIndex=history.length-1;}
 function refresh(){cancelPendingInput();if(composing||formatting||!editor)return;const marked=markedSource();pushHistory(marked);restore(marked);save();}
-// Keep the input DOM stable for the entire typing session. Even an idle
-// replacement can invalidate WebKit's marked-text state when switching IMEs.
-// Explicit formatting actions and finishing editing may render Markdown.
+// Only committed input may change the editable DOM. Plain typing keeps its original nodes.
 let commitTimer=0,inputEpoch=0;
 function cancelPendingInput(){clearTimeout(commitTimer);inputEpoch++;}
 function isCompositionInput(e){return e.isComposing||e.inputType==='insertCompositionText'||e.inputType==='deleteCompositionText';}
@@ -320,15 +408,24 @@ function currentInput(){return sourceMode?$('sourceEditor'):editor;}
 function recordCommittedInput(element){
  if(composing||formatting||currentInput()!==element)return;
  clearTimeout(commitTimer);
- if(!sourceMode)pushHistory(markedSource());
+ if(!sourceMode){
+  const source=sourceOf(editor),marked=markedSource();
+  pushHistory(marked);
+  if(editor.innerHTML!==editor.dataset.savedHTML)liveRender(source,marked);
+ }
  save();
 }
+document.addEventListener('compositionstart',e=>{
+ if(e.target!==currentInput())return;
+ cancelPendingInput();composing=true;hideTools();
+});
+document.addEventListener('compositionend',e=>{
+ const element=e.target;
+ if(element!==currentInput())return;
+ composing=false;cancelPendingInput();const epoch=inputEpoch;
+ commitTimer=setTimeout(()=>{if(epoch===inputEpoch)recordCommittedInput(element);},0);
+});
 function bindTextInput(element){
- element.oncompositionstart=()=>{cancelPendingInput();composing=true;hideTools();};
- element.oncompositionend=()=>{
-  composing=false;cancelPendingInput();const epoch=inputEpoch;
-  commitTimer=setTimeout(()=>{if(epoch===inputEpoch)recordCommittedInput(element);},0);
- };
  element.oninput=e=>{if(composing||formatting||isCompositionInput(e))return;recordCommittedInput(element);};
 }
 function persistCardLayout(){
@@ -352,7 +449,7 @@ function scheduleScrollProgress(){
  scrollProgressFrame=requestAnimationFrame(()=>{
   scrollProgressFrame=0;
   updateWindowScrollProgress();
-  for(const scroller of $('cards').querySelectorAll('.fixed-height > .render')){
+  for(const scroller of $('cards').querySelectorAll('.fixed-height > .card-content')){
    updateScrollProgress(scroller,cardScrollProgress.get(scroller));
   }
   updateScrollProgress($('sourceEditor'),$('sourceScrollProgress'));
@@ -369,15 +466,109 @@ document.addEventListener('input',scheduleScrollProgress,true);
 window.addEventListener('resize',scheduleScrollProgress);
 if(typeof ResizeObserver==='function')new ResizeObserver(scheduleScrollProgress).observe(document.body);
 
+const colorPresets=[
+ ['白色','#ffffff'],['深灰','#34362f'],['米黄','#f5e5ad'],['珊瑚红','#ed9c98'],
+ ['浅紫','#d9c3eb'],['浅蓝','#b8d9f0'],['薄荷绿','#bbe3cb'],['墨绿','#315750']
+];
+function closeColorPicker(returnFocus=false){
+ if(!openColorPicker)return;
+ const {card,button,panel}=openColorPicker;
+ openColorPicker=null;panel.hidden=true;
+ card.classList.remove('color-open');button.setAttribute('aria-expanded','false');
+ if(returnFocus)button.focus({preventScroll:true});
+}
+function installCardColors(card,index){
+ const button=document.createElement('button');
+ button.type='button';button.className='card-color-button';
+ button.title='设置卡片颜色';button.setAttribute('aria-label','设置卡片 '+(index+1)+' 的颜色');
+ button.setAttribute('aria-expanded','false');
+ const panel=document.createElement('div');
+ panel.className='card-color-panel';panel.hidden=true;panel.id='card-colors-'+index;
+ panel.setAttribute('role','group');panel.setAttribute('aria-label','卡片颜色');
+ button.setAttribute('aria-controls',panel.id);
+ panel.innerHTML='<div class="card-color-target"><button type="button" data-color="bg">背景</button><button type="button" data-color="fg">文字</button><button type="button" class="reset-color">恢复默认</button></div><div class="card-color-presets" role="group" aria-label="常用色"></div>';
+ let target='bg';
+ const apply=(key,value)=>{
+  const property='--card-'+key;
+  if(value)card.style.setProperty(property,value);else card.style.removeProperty(property);
+  if(key==='fg')card.classList.toggle('has-text-color',!!value);
+ };
+ const get=key=>cardColors.get(index)?.[key];
+ const commit=value=>{
+  apply(target,value);
+  if(get(target)===value)return;
+  const colors={...cardColors.get(index),[target]:value};
+  if(colors.bg||colors.fg)cardColors.set(index,colors);else cardColors.delete(index);
+  save();
+ };
+ const presetRow=panel.querySelector('.card-color-presets');
+ for(const [name,color] of colorPresets){
+  const preset=document.createElement('button');
+  preset.type='button';preset.dataset.preset=color;preset.title=name;preset.setAttribute('aria-label',name);
+  preset.style.setProperty('--swatch',color);
+  preset.onclick=()=>{commit(color);sync();};
+  presetRow.append(preset);
+ }
+ const sliders=[['红','#d76875'],['绿','#58955c'],['蓝','#4387b3']].map(([name,color])=>{
+  const label=document.createElement('label');label.className='card-color-slider';
+  const input=document.createElement('input');input.type='range';input.min=0;input.max=255;
+  input.style.setProperty('--channel',color);
+  const output=document.createElement('output');output.setAttribute('aria-hidden','true');
+  label.append(name,input,output);panel.append(label);
+  return {input,output};
+ });
+ const sliderColor=()=> '#'+sliders.map(({input})=>Number(input.value).toString(16).padStart(2,'0')).join('');
+ const updateValues=color=>{
+  for(const preset of presetRow.children)preset.setAttribute('aria-pressed',String(preset.dataset.preset===color?.toLowerCase()));
+  for(const {input,output} of sliders)output.value=input.value;
+ };
+ function sync(){
+  const color=get(target);
+  const theme=getComputedStyle(document.documentElement);
+  const themed=theme.getPropertyValue(target==='bg'?'--surface':'--theme-ink').trim();
+  const base=color||(/^#[\da-f]{6}$/i.test(themed)?themed:target==='bg'?'#f3f1e7':'#34362f');
+  sliders.forEach(({input},i)=>{input.value=parseInt(base.slice(1+i*2,3+i*2),16);});
+  for(const tab of panel.querySelectorAll('[data-color]'))tab.setAttribute('aria-pressed',String(tab.dataset.color===target));
+  updateValues(color);
+ }
+ for(const {input} of sliders){
+  input.oninput=()=>{const color=sliderColor();apply(target,color);updateValues(color);};
+  input.onchange=()=>commit(sliderColor());
+ }
+ panel.querySelector('.reset-color').onclick=()=>{commit(undefined);sync();};
+ for(const tab of panel.querySelectorAll('[data-color]'))tab.onclick=()=>{target=tab.dataset.color;sync();};
+ button.onclick=()=>{
+  if(composing)return;
+  const wasOpen=openColorPicker?.button===button;
+  closeColorPicker();
+  if(wasOpen)return;
+  sync();panel.hidden=false;card.classList.add('color-open');
+  const bounds=card.getBoundingClientRect();
+  panel.classList.toggle('above',bounds.top+30+panel.offsetHeight>innerHeight&&bounds.top>panel.offsetHeight+42);
+  button.setAttribute('aria-expanded','true');
+  openColorPicker={card,button,panel};
+ };
+ apply('bg',get('bg'));apply('fg',get('fg'));
+ card.append(button,panel);
+}
+document.addEventListener('pointerdown',e=>{
+ if(openColorPicker&&!openColorPicker.panel.contains(e.target)&&!openColorPicker.button.contains(e.target))closeColorPicker();
+},true);
+document.addEventListener('keydown',e=>{
+ if(e.key!=='Escape'||!openColorPicker||composing||e.isComposing)return;
+ e.preventDefault();e.stopImmediatePropagation();closeColorPicker(true);
+},true);
+
 function draw(){
- cancelPendingInput();hideTools();
+ cancelPendingInput();hideTools();closeColorPicker();
  resizingCard=null;setResizeScrollSpace(0);cardWheel=null;
  const root=$('cards');root.replaceChildren();definitionCache.clear();
  for(const i of folded)if(i>=blocks.length)folded.delete(i);
  for(const i of cardHeights.keys())if(i>=blocks.length)cardHeights.delete(i);
+ for(const i of cardColors.keys())if(i>=blocks.length)cardColors.delete(i);
  blocks.forEach((block,i)=>{
   const card=document.createElement('section');card.className='card';
-  const content=document.createElement('div');content.className='render';content.innerHTML=render(block,i);
+  const content=document.createElement('div');content.className='render card-content';content.innerHTML=render(block,i);
   const indicator=document.createElement('span');indicator.className='scroll-progress';indicator.hidden=true;
   indicator.setAttribute('aria-hidden','true');cardScrollProgress.set(content,indicator);
   content.onclick=e=>{
@@ -425,7 +616,8 @@ function draw(){
    heading.setAttribute('aria-expanded',String(!collapsed));
   };
   card.onclick=event=>{
-   if(reorderClickCard===card||(!folded.has(i)&&!heading.contains(event.target)))return;
+   if(reorderClickCard===card||event.target.closest('.card-color-button,.card-color-panel')||
+     (!folded.has(i)&&!heading.contains(event.target)))return;
    if(composing)return;
    const wasEditing=active===i;
    firstCardTag||=jotsMarkdown.writeTag('',{first:true});
@@ -434,6 +626,7 @@ function draw(){
    else{apply();persistCardLayout();}
   };
   apply();card.append(heading,content,indicator,resize);
+  installCardColors(card,i);
   installCardResize(card,content,resize,i);
   installReorder(card,i);root.append(card);
  });
@@ -467,7 +660,7 @@ function edit(i,x,y){
  // Keep the clicked node alive while finishing the previous card.
  if(editor){
   save();editor.contentEditable='false';editor.oninput=null;editor.onkeydown=null;editor.onpaste=null;
-  editor.oncompositionstart=null;editor.oncompositionend=null;editor.innerHTML=render(blocks[active],active);
+  editor.innerHTML=render(blocks[active],active);
  }
  if(folded.delete(i)){persistCardLayout();draw();}
  active=i;editor=$('cards').children[i].querySelector('.render');
@@ -485,7 +678,7 @@ function edit(i,x,y){
   if((e.metaKey||e.ctrlKey)&&['b','i'].includes(e.key.toLowerCase())){e.preventDefault();updateTools();applyFormat(e.key.toLowerCase()==='b'?'bold':'italic');return;}
   if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='z'){e.preventDefault();undoEdit(e.shiftKey);}
  };
- $('status').textContent='正在编辑 · 自动保存 · Esc 完成';
+ $('status').textContent='正在编辑 · 实时渲染 · Esc 完成';
 }
 function addCard(){
  if(composing)return;finish();
@@ -661,9 +854,60 @@ function undoEdit(redo=false){
  const next=historyIndex+(redo?1:-1);if(next>=0&&next<history.length){historyIndex=next;restore(history[next]);save();}
 }
 window.performUndo=undoEdit;
+const inlineFormats='strong,b,em,i,del,s,strike,code:not(pre code)';
+const inlineEditingBlock='.card-content,p,div,h1,h2,h3,h4,h5,h6,li,th,td,blockquote';
+function deleteInlineDelimiter(backward){
+ if(composing||formatting||sourceMode||!editor)return false;
+ const selection=getSelection();
+ if(!selection.isCollapsed||!selection.rangeCount||!editor.contains(selection.focusNode))return false;
+ const point=selection.getRangeAt(0);
+ const focus=point.startContainer.nodeType===Node.ELEMENT_NODE?point.startContainer:point.startContainer.parentElement;
+ const block=focus.closest(inlineEditingBlock);
+ const neighbor=point.startContainer===editor?editor.childNodes[point.startOffset-(backward?1:0)]:null;
+ const inline=Array.from((neighbor?.nodeType===Node.ELEMENT_NODE?neighbor:block??editor).querySelectorAll(inlineFormats)).find(inline=>{
+  if(neighbor?!(neighbor===inline||neighbor.contains(inline)):inline.closest(inlineEditingBlock)!==block)return false;
+  // Compare the visible gap so clicks at either side of the same rendered edge behave the same.
+  const gap=document.createRange();
+  gap.selectNodeContents(inline);gap.collapse(!backward);
+  if(gap.comparePoint(point.startContainer,point.startOffset)<0)gap.setStart(point.startContainer,point.startOffset);
+  else gap.setEnd(point.startContainer,point.startOffset);
+  return !gap.toString().replaceAll(TYPING_BOUNDARY,'')&&!gap.cloneContents().querySelector('br,img,input');
+ });
+ if(!inline)return false;
+ let top=inline;
+ while(top.parentNode!==editor)top=top.parentNode;
+ let bounds;
+ const source=sourceOf(editor,(node,start,end)=>{if(node===top)bounds={start,end};});
+ const parsed=document.createElement('template');
+ parsed.innerHTML=render(source,active,true,true);
+ const formats=Array.from(parsed.content.querySelectorAll(inlineFormats)).filter(node=>
+  !bounds||(Number(node.dataset.mdStart)>=bounds.start&&Number(node.dataset.mdEnd)<=bounds.end));
+ const inlines=Array.from((bounds?top:editor).querySelectorAll(inlineFormats));
+ const tag=node=>equivalentTags[node.tagName]??node.tagName;
+ if(formats.length!==inlines.length||formats.some((node,i)=>
+  tag(node)!==tag(inlines[i])||node.textContent!==inlines[i].textContent.replaceAll(TYPING_BOUNDARY,'')))return false;
+ const match=formats[inlines.indexOf(inline)];
+ if(!match)return false;
+ const {mdStart,mdEnd}=match.dataset;
+ const caret=Number(backward?mdEnd:mdStart);
+ const at=caret-(backward?1:0);
+ if(at<0||!['*','_','~','`'].includes(source[at]))return false;
+ cancelPendingInput();
+ pushHistory(source.slice(0,caret)+CARET+source.slice(caret));
+ const next=source.slice(0,at)+CARET+source.slice(at+1);
+ restore(next);
+ blocks[active]=next.replace(CARET,'');editor.dataset.savedHTML=editor.innerHTML;
+ pushHistory(next);save();
+ return true;
+}
+document.addEventListener('beforeinput',e=>{
+ if(e.target!==editor||e.isComposing||!e.cancelable)return;
+ if(e.inputType!=='deleteContentBackward'&&e.inputType!=='deleteContentForward')return;
+ if(deleteInlineDelimiter(e.inputType==='deleteContentBackward'))e.preventDefault();
+});
 let cutSequence=0;const pendingCuts=new Map();
 window.cutText=()=>{
- if(composing)return;const focused=document.activeElement;const target=focused?.matches?.('input,textarea')?focused:currentInput();if(!target)return;
+ if(composing)return;const focused=document.activeElement;const target=focused?.matches?.('input[type=url],textarea')?focused:currentInput();if(!target)return;
  let plan;
  if(target.matches?.('input,textarea')){const {value,selectionStart:start,selectionEnd:end}=target;if(!value)return;plan={target,raw:true,field:target!==currentInput(),snapshot:value,...lineCut(value,start,end)};}
  else{
@@ -697,7 +941,10 @@ function handleEditingKey(e,target){
  const selection=getSelection();if(!selection.rangeCount)return false;
  const node=selection.focusNode.nodeType===1?selection.focusNode:selection.focusNode.parentElement;
  const pre=node.closest('pre'),li=node.closest('li');
- if(e.key==='Delete'&&!e.metaKey&&!e.ctrlKey&&!e.altKey){e.preventDefault();document.execCommand('forwardDelete');return true;}
+ if((e.key==='Delete'||e.key==='Backspace')&&!e.metaKey&&!e.ctrlKey&&!e.altKey){
+  if(deleteInlineDelimiter(e.key==='Backspace')){e.preventDefault();return true;}
+  if(e.key==='Delete'){e.preventDefault();document.execCommand('forwardDelete');return true;}
+ }
  if(e.key==='Enter'&&pre){e.preventDefault();const original=selection.getRangeAt(0),before=original.cloneRange();before.selectNodeContents(pre);before.setEnd(original.startContainer,original.startOffset);const line=before.toString().split('\n').at(-1),indent=line.match(/^[ \t]*/)[0];document.execCommand('insertText',false,'\n'+indent);return true;}
  if(e.key==='Enter'&&!e.shiftKey&&li&&!li.textContent.trim()){
   e.preventDefault();document.execCommand('outdent');recordCommittedInput(editor);return true;
@@ -726,7 +973,7 @@ function setEditingUI(editing){
 function toggleSource(){
  if(composing)return;
  if(sourceMode){leaveSource();return;}
- cancelPendingInput();
+ cancelPendingInput();closeColorPicker();
  if(editor){save();editor.contentEditable='false';editor=null;active=-1;}
  cardWheel=null;setResizeScrollSpace(0);
  sourceMode=true;hideTools();
@@ -749,7 +996,7 @@ $('sourceEditor').addEventListener('keydown',e=>{
  if(e.key==='Escape'||(e.key==='Enter'&&(e.metaKey||e.ctrlKey))){e.preventDefault();e.stopPropagation();finish();}
  handleEditingKey(e,e.currentTarget);
 });
-window.setPinned=value=>{const button=$('pinButton');button.setAttribute('aria-pressed',String(value));button.textContent=value?'已置顶':'置顶';button.title=value?'点击取消置顶；拖动顶部移动窗口':'置顶后不会自动收起';};
+window.setPinned=value=>{const button=$('pinButton');button.setAttribute('aria-pressed',String(value));button.textContent=value?'已置顶':'置顶';button.title=value?'取消置顶后，其他窗口可以遮挡便签':'让便签显示在普通窗口上方';};
 window.setFullscreen=value=>{
  document.documentElement.classList.toggle('native-fullscreen',value);
  scheduleScrollProgress();
@@ -768,7 +1015,8 @@ function scrollsInDirection(scroller,delta){
 }
 document.addEventListener('wheel',event=>{
  if(event.ctrlKey||!event.deltaY||Math.abs(event.deltaX)>Math.abs(event.deltaY))return;
- const scroller=event.target.closest?.('.card.fixed-height > .render');
+ if(event.target.closest?.('.card-color-panel'))return;
+ const scroller=event.target.closest?.('.card.fixed-height > .card-content');
  if(!cardWheel||event.timeStamp-cardWheel.last>wheelGestureGap){
   cardWheel={scroller,inside:!!scroller&&scrollsInDirection(scroller,event.deltaY)};
  }
@@ -882,11 +1130,12 @@ function installCardResize(card,content,handle,index){
 }
 function moveBlock(from,to){
  if(from===to)return;
- const state=blocks.map((_,i)=>({collapsed:folded.has(i),height:cardHeights.get(i)}));
+ const state=blocks.map((_,i)=>({collapsed:folded.has(i),height:cardHeights.get(i),colors:cardColors.get(i)}));
  const [block]=blocks.splice(from,1);blocks.splice(to,0,block);
  const [layout]=state.splice(from,1);state.splice(to,0,layout);
  folded=new Set(state.flatMap(({collapsed},i)=>collapsed?[i]:[]));
  cardHeights=new Map(state.flatMap(({height},i)=>height===undefined?[]:[[i,height]]));
+ cardColors=new Map(state.flatMap(({colors},i)=>colors?[[i,colors]]:[]));
 }
 let reorder=null,reorderClickCard=null;
 function clearReorder(){
@@ -909,7 +1158,7 @@ function dragScroll(){
 }
 function installReorder(card,index){
  card.addEventListener('pointerdown',e=>{
-  if(e.button!==0||sourceMode||composing||e.target.closest('.card-resize'))return;
+  if(e.button!==0||sourceMode||composing||e.target.closest('.card-resize,.card-color-panel'))return;
   if(e.target.closest('a,input,textarea,button,[contenteditable=true]')&&!e.target.closest('.card-heading'))return;
   clearReorder();const state={card,from:index,to:index,x:e.clientX,y:e.clientY,startY:e.clientY,pointer:e.pointerId,started:false};reorder=state;
   state.timer=setTimeout(()=>{
@@ -967,5 +1216,5 @@ window.loadNote=(text,name,id='',indices=[],revision=0,heights={})=>{
  $('filename').textContent=name;draw();$('status').textContent='自动保存 · 双击原位编辑 · Esc 完成';
  if(migrate)bridge('migrateCardLayout',documentSource());
 };
-window.saved=()=>{$('status').textContent=sourceMode?'已保存 · Markdown 原文 · Esc 完成':editor?'已保存 · Esc 完成后渲染':'已保存 · 双击原位编辑';$('error').style.display='none';};window.showError=message=>{$('error').textContent=message;$('error').style.display='block';};window.theme=(color,opacity,dark)=>{document.documentElement.style.setProperty('--surface',color);document.documentElement.style.setProperty('--ink',dark?'#eceee6':'#34362f');document.documentElement.style.setProperty('--card',dark?'rgba(255,255,255,.06)':'rgba(255,255,255,.45)');document.documentElement.style.setProperty('--line',dark?'rgba(255,255,255,.12)':'rgba(45,50,40,.12)');document.documentElement.style.colorScheme=dark?'dark':'light';document.documentElement.style.setProperty('--link',dark?'#9bd3c4':'#39665e');document.documentElement.style.setProperty('--bold',dark?'#ff8a8a':'#bf3434');};document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!editor&&!sourceMode&&!e.isComposing)bridge(document.documentElement.classList.contains('native-fullscreen')?'fullscreen':'hide');});bridge('ready');if(window.initialNote){setPrivacy(!!initialNote.privacyEnabled,false);loadNote(initialNote.text,initialNote.name,initialNote.noteID,initialNote.foldedCards,initialNote.revision,initialNote.cardHeights);theme(initialNote.color,initialNote.opacity,initialNote.dark);setTextSize(initialNote.fontSize);}
+window.saved=()=>{$('status').textContent=sourceMode?'已保存 · Markdown 原文 · Esc 完成':editor?'已保存 · 实时渲染 · Esc 完成':'已保存 · 双击原位编辑';$('error').style.display='none';};window.showError=message=>{$('error').textContent=message;$('error').style.display='block';};window.theme=(color,opacity,dark)=>{document.documentElement.style.setProperty('--surface',color);document.documentElement.style.setProperty('--theme-ink',dark?'#eceee6':'#34362f');document.documentElement.style.setProperty('--ink','var(--theme-ink)');document.documentElement.style.setProperty('--card',dark?'rgba(255,255,255,.06)':'rgba(255,255,255,.45)');document.documentElement.style.setProperty('--line',dark?'rgba(255,255,255,.12)':'rgba(45,50,40,.12)');document.documentElement.style.colorScheme=dark?'dark':'light';document.documentElement.style.setProperty('--link',dark?'#9bd3c4':'#39665e');document.documentElement.style.setProperty('--bold',dark?'#ff8a8a':'#bf3434');};document.addEventListener('keydown',e=>{if(e.key!=='Escape'||sourceMode||e.isComposing||composing)return;if(editor){finish();return;}bridge(document.documentElement.classList.contains('native-fullscreen')?'fullscreen':'hide');});bridge('ready');if(window.initialNote){setPrivacy(!!initialNote.privacyEnabled,false);loadNote(initialNote.text,initialNote.name,initialNote.noteID,initialNote.foldedCards,initialNote.revision,initialNote.cardHeights);theme(initialNote.color,initialNote.opacity,initialNote.dark);setTextSize(initialNote.fontSize);}
 </script></html>

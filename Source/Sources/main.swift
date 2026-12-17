@@ -100,7 +100,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
     var panel: NotePanel!
     var web: WKWebView!
     var roundedContent: NSView!
-    var pendingAutoHide: DispatchWorkItem?
     var settings: NSWindow?
     var hotKey: EventHotKeyRef?
     var handler: EventHandlerRef?
@@ -116,9 +115,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
     var hotKeyError: String?
     var isPinned = false
     var fullscreenTransition = false
+    var closeAfterFullscreen = false
     var isFullscreen: Bool { panel.styleMask.contains(.fullScreen) }
     var fullscreenInProgress: Bool { fullscreenTransition || isFullscreen }
-    let normalCollectionBehavior: NSWindow.CollectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
     var applyingPanelFrame = false
     var mouseDownEvent: NSEvent?
     var mouseMonitor: Any?
@@ -183,7 +182,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         if let button = statusItem.button {
             button.image = NSImage(systemSymbolName: "note.text", accessibilityDescription: "随手记")
             button.target = self; button.action = #selector(statusClicked)
-            // Decide on mouse-down, before menu-bar tracking can trigger focus loss.
             button.sendAction(on: [.leftMouseDown, .rightMouseUp])
             button.toolTip = "随手记 · 点击展开，右键菜单"
         }
@@ -230,18 +228,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
     @objc func quit() { NSApp.terminate(nil) }
 
     func setupPanel() {
-        panel = NotePanel(contentRect: NSRect(x: 0, y: 0, width: 560, height: 660), styleMask: [.borderless, .resizable], backing: .buffered, defer: false)
+        panel = NotePanel(contentRect: NSRect(x: 0, y: 0, width: 560, height: 660),
+                          styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
+                          backing: .buffered, defer: false)
         panel.title = "随手记"; panel.titleVisibility = .hidden; panel.titlebarAppearsTransparent = true
         panel.hidesOnDeactivate = false
-        panel.isReleasedWhenClosed = false; panel.isFloatingPanel = true; panel.level = .normal
+        panel.isReleasedWhenClosed = false
         panel.isMovable = true; panel.isMovableByWindowBackground = false
         panel.titlebarSeparatorStyle = .none
-        panel.collectionBehavior = normalCollectionBehavior
+        applyPinState()
         panel.isOpaque = false; panel.backgroundColor = .clear; panel.hasShadow = true
         panel.minSize = NSSize(width: 420, height: 320); panel.delegate = self
-        panel.standardWindowButton(.closeButton)?.isHidden = true
-        panel.standardWindowButton(.miniaturizeButton)?.isHidden = true
-        panel.standardWindowButton(.zoomButton)?.isHidden = true
+        // Enter fullscreen explicitly so a pinned panel can first leave the auxiliary window role.
+        let fullscreenButton = panel.standardWindowButton(.zoomButton)
+        fullscreenButton?.target = self
+        fullscreenButton?.action = #selector(toggleFullscreen)
         let config = WKWebViewConfiguration(); config.userContentController.add(self, name: "app")
         config.setURLSchemeHandler(self, forURLScheme: "jots-image")
         // Seed the first document before its script runs: no empty first paint or bridge round trip.
@@ -265,10 +266,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         roundedContent.layer?.masksToBounds = true
         roundedContent.layer?.backgroundColor = color.withAlphaComponent(prefs.opacity).cgColor
         web = WKWebView(frame: roundedContent.bounds, configuration: config); web.navigationDelegate = self
-        web.autoresizingMask = [.width, .height]
+        web.translatesAutoresizingMaskIntoConstraints = false
         web.setValue(false, forKey: "drawsBackground")
         roundedContent.addSubview(web)
         panel.contentView = roundedContent
+        let contentGuide = panel.contentLayoutGuide as? NSLayoutGuide
+        NSLayoutConstraint.activate([
+            web.topAnchor.constraint(equalTo: contentGuide?.topAnchor ?? roundedContent.topAnchor),
+            web.leadingAnchor.constraint(equalTo: roundedContent.leadingAnchor),
+            web.trailingAnchor.constraint(equalTo: roundedContent.trailingAnchor),
+            web.bottomAnchor.constraint(equalTo: roundedContent.bottomAnchor)
+        ])
         panel.invalidateShadow()
         mouseMonitor = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .leftMouseUp]) { [weak self] event in
             if event.type == .leftMouseDown, event.window === self?.panel { self?.mouseDownEvent = event }
@@ -322,9 +330,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         js("theme", [prefs.color, prefs.opacity, dark])
     }
 
-    func cancelAutoHide() { pendingAutoHide?.cancel(); pendingAutoHide = nil }
     func hide() {
-        cancelAutoHide()
         if fullscreenInProgress {
             toggleFullscreen()
             return
@@ -332,7 +338,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         panel.orderOut(nil)
         updatePrivacy()
     }
-    @objc func toggle() { panel.isVisible ? hide() : show() }
+    @objc func toggle() { panel.isVisible && !panel.isMiniaturized ? hide() : show() }
     var preferredScreen: NSScreen {
         statusItem.button?.window?.screen ?? NSScreen.main ?? NSScreen.screens[0]
     }
@@ -372,14 +378,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
     }
 
     func rememberPanelFrame() {
-        guard panel.isVisible, !fullscreenInProgress, !applyingPanelFrame else { return }
+        guard panel.isVisible, !panel.isMiniaturized, !fullscreenInProgress, !applyingPanelFrame else { return }
         prefs.defaults.set(NSStringFromRect(panel.frame), forKey: "lastPanelFrame")
     }
 
     func show() {
-        cancelAutoHide()
         checkExternalChanges()
-        if !fullscreenInProgress {
+        let restoring = panel.isMiniaturized
+        if !fullscreenInProgress, !restoring {
             if let saved = prefs.defaults.string(forKey: "lastPanelFrame"), !NSRectFromString(saved).isEmpty {
                 let frame = NSRectFromString(saved)
                 setPanelFrame(fittedFrame(frame, within: screen(for: frame).visibleFrame))
@@ -387,17 +393,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
                 setPanelFrame(initialFrame())
             }
         }
-        NSApp.activate(ignoringOtherApps: true); panel.makeKeyAndOrderFront(nil)
+        NSApp.activate(ignoringOtherApps: true)
+        if restoring { panel.deminiaturize(nil) }
+        panel.makeKeyAndOrderFront(nil)
         updatePrivacy()
         rememberPanelFrame()
         if let error = hotKeyError { js("showError", [error]) }
     }
 
-    func toggleFullscreen() {
+    @objc func toggleFullscreen() {
         guard !fullscreenTransition else { return }
-        cancelAutoHide()
         if !isFullscreen {
             rememberPanelFrame()
+            panel.isFloatingPanel = false
             panel.level = .normal
             panel.collectionBehavior = .fullScreenPrimary
         }
@@ -414,50 +422,48 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
     func finishFullscreenTransition() {
         fullscreenTransition = false
         if !isFullscreen {
-            panel.collectionBehavior = normalCollectionBehavior
-            panel.level = isPinned ? .floating : .normal
+            applyPinState()
             rememberPanelFrame()
         }
         setFullscreenAppearance(isFullscreen)
+        if closeAfterFullscreen, !isFullscreen {
+            closeAfterFullscreen = false
+            hide()
+            return
+        }
         updatePrivacy()
     }
 
     func windowWillEnterFullScreen(_ notification: Notification) {
+        rememberPanelFrame()
         fullscreenTransition = true
-        cancelAutoHide()
         setFullscreenAppearance(true)
     }
-    func windowDidEnterFullScreen(_ notification: Notification) { finishFullscreenTransition() }
+    func windowDidEnterFullScreen(_ notification: Notification) {
+        finishFullscreenTransition()
+        if closeAfterFullscreen { toggleFullscreen() }
+    }
     func windowDidFailToEnterFullScreen(_ window: NSWindow) { finishFullscreenTransition() }
 
     func windowWillExitFullScreen(_ notification: Notification) {
         fullscreenTransition = true
-        cancelAutoHide()
     }
     func windowDidExitFullScreen(_ notification: Notification) { finishFullscreenTransition() }
-    func windowDidFailToExitFullScreen(_ window: NSWindow) { finishFullscreenTransition() }
-
-    // Focus notifications can arrive during the same menu-bar click. Defer the
-    // automatic hide until the click action finishes, and recheck current focus.
-    func requestAutoHide() {
-        cancelAutoHide()
-        guard !isPinned, !fullscreenInProgress, panel.isVisible else { return }
-        let work = DispatchWorkItem { [weak self] in
-            guard let self, !self.isPinned, !self.fullscreenInProgress, self.panel.isVisible, !self.panel.isKeyWindow else { return }
-            self.hide()
-        }
-        pendingAutoHide = work
-        DispatchQueue.main.async(execute: work)
+    func windowDidFailToExitFullScreen(_ window: NSWindow) {
+        closeAfterFullscreen = false
+        finishFullscreenTransition()
     }
+
     func windowDidResignKey(_ notification: Notification) {
         guard notification.object as? NSWindow === panel else { return }
         updatePrivacy()
-        requestAutoHide()
     }
-    func applicationDidResignActive(_ notification: Notification) { updatePrivacy(); requestAutoHide() }
+    func applicationDidResignActive(_ notification: Notification) { updatePrivacy() }
     func windowDidBecomeKey(_ notification: Notification) {
-        if notification.object as? NSWindow === panel { cancelAutoHide(); updatePrivacy() }
+        if notification.object as? NSWindow === panel { updatePrivacy() }
     }
+    func windowDidMiniaturize(_ notification: Notification) { updatePrivacy() }
+    func windowDidDeminiaturize(_ notification: Notification) { updatePrivacy() }
     func windowDidResize(_ notification: Notification) {
         guard notification.object as? NSWindow === panel else { return }
         panel.invalidateShadow()
@@ -467,17 +473,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
     func windowDidMove(_ notification: Notification) {
         if notification.object as? NSWindow === panel { rememberPanelFrame(); updatePrivacy() }
     }
+    func applyPinState() {
+        guard !fullscreenInProgress else { return }
+        panel.isFloatingPanel = isPinned
+        panel.level = isPinned ? .floating : .normal
+        panel.collectionBehavior = isPinned ? [.canJoinAllSpaces, .fullScreenAuxiliary] : [.moveToActiveSpace, .fullScreenPrimary]
+        if isPinned, panel.isVisible, !panel.isMiniaturized { panel.orderFrontRegardless() }
+    }
+
     func togglePin() {
-        cancelAutoHide(); isPinned.toggle(); panel.level = isPinned ? .floating : .normal
+        isPinned.toggle()
+        applyPinState()
         js("setPinned", [isPinned])
         updatePrivacy()
     }
-    func windowShouldClose(_ sender: NSWindow) -> Bool { hide(); return false }
+    func windowShouldClose(_ sender: NSWindow) -> Bool {
+        if fullscreenInProgress { closeAfterFullscreen = true }
+        hide()
+        return false
+    }
 
     func updatePrivacy() {
         guard ready else { return }
         let enabled = privacyEnabled
-        let tracking = enabled && panel.isVisible
+        let tracking = enabled && panel.isVisible && !panel.isMiniaturized
         // A floating panel can miss tracking-area events while another app has focus.
         if tracking, privacyPointerTimer == nil {
             let timer = Timer(timeInterval: 0.1, repeats: true) { [weak self] _ in self?.updatePrivacy() }
@@ -502,6 +521,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         case "ready":
             ready = true
             if documentRevision != 0 { sendNoteToEditor() }
+            js("setPinned", [isPinned])
             js("setFullscreen", [fullscreenInProgress])
             lastPrivacyState = nil
             updatePrivacy()
@@ -628,7 +648,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
     func applicationWillTerminate(_ notification: Notification) {
         if let mouseMonitor { NSEvent.removeMonitor(mouseMonitor) }
         privacyPointerTimer?.invalidate()
-        cancelAutoHide(); timer?.invalidate(); scopedURL?.stopAccessingSecurityScopedResource()
+        timer?.invalidate(); scopedURL?.stopAccessingSecurityScopedResource()
         if let key = hotKey { UnregisterEventHotKey(key) }
         if let handler { RemoveEventHandler(handler) }
     }

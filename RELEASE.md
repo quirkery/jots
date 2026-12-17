@@ -15,7 +15,7 @@ git push origin "refs/tags/$tag"
 
 ## 验证发布
 
-1. 在 GitHub Actions 查看 `Release Jots` 工作流。它会运行编辑器、输入法和窗口回归测试，并验证应用包的版本、架构、签名和资源。应用版本取自标签，构建号取自工作流运行编号。
+1. 在 GitHub Actions 查看 `Release Jots` 工作流。它会运行编辑器、输入法、窗口和 WebKit 编辑器回归测试，并验证应用包的版本、架构、签名和资源。应用版本取自标签，构建号取自工作流运行编号。
 2. 在 [GitHub Releases](https://github.com/quirkery/jots/releases) 确认预发布包含发布说明、`Jots-X.Y.Z-macos-arm64.zip` 和 `SHA256SUMS.txt`。下载 ZIP 和校验文件后，可运行 `shasum -a 256 -c SHA256SUMS.txt`。
 3. 工作流从 GitHub 下载并校验附件后，会更新默认分支的 `Casks/jots.rb`。按 [README](README.md#安装和更新) 验证 Homebrew 安装或升级，确认应用可以启动且便签和设置仍可读写。
 
