@@ -1,6 +1,6 @@
 cask "jots" do
-  version "0.0.2"
-  sha256 "19b62f8de9bef66b0c22ac2d66ee816b6d0f9e49923b5715427340ec2a509f98"
+  version "0.0.3"
+  sha256 "636559b020a6f06193cacbbc3b8666271d116e10aa4c567afb21074e2ada42b9"
 
   url "https://github.com/quirkery/jots/releases/download/v#{version}/Jots-#{version}-macos-arm64.zip"
   name "Jots"
