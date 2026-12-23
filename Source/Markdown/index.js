@@ -92,7 +92,7 @@ function definitions(source) {
 
 const generatedFooter = node => node.type === 'element' && node.properties.dataFootnotes !== undefined
 
-function render(source, sharedDefinitions = [], editing = false, trackInline = false) {
+function render(source, sharedDefinitions = [], editing = false, trackInline = false, imageHost = 'document') {
   // Put shared definitions before the card so they stay outside any open fence.
   const original = parser.parse(source)
   const defined = new Set(original.children
@@ -191,7 +191,7 @@ function render(source, sharedDefinitions = [], editing = false, trackInline = f
       const url = node.properties.src
       if (url && !/^https:\/\//i.test(url)) {
         if (!/^(?:[a-z][a-z0-9+.-]*:|\/)/i.test(url)) {
-          node.properties.src = 'jots-image://document/' + url
+          node.properties.src = 'jots-image://' + imageHost + '/' + url
         } else {
           delete node.properties.src
         }

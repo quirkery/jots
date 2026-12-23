@@ -3,7 +3,7 @@
 
 :root{--text-size:15px;--bold:#bf3434}body{font-size:var(--text-size)}.render strong,.render b{color:var(--bold)}.render h1{font-size:1.67em}.render h2{font-size:1.4em}.render h3{font-size:1.2em}.render h4{font-size:1.07em}.render code,.render table{font-size:.9em}.floating{position:fixed;z-index:10;display:flex;gap:3px;padding:6px;max-width:calc(100vw - 16px);flex-wrap:wrap;background:var(--surface,#f3f1e7);border:1px solid var(--line);border-radius:10px;box-shadow:0 4px 20px #0002}.floating[hidden]{display:none}.floating button{min-width:28px;padding:5px 7px}.floating button b{color:var(--bold)}
 
-header{height:38px;min-height:38px}header h1,#filename{pointer-events:none}header button{padding:4px 7px;white-space:nowrap}button:disabled{opacity:.35;cursor:default}button[aria-pressed=true]{background:#829b7340;border-color:#829b73}.appmark{width:20px;height:20px;pointer-events:none;border-radius:5px}main{padding:12px;gap:10px}.card{position:relative}.card.dragging{opacity:.45;outline:2px dashed #87967c}.card.drop-before{box-shadow:0 -4px 0 #87967c}.card.drop-after{box-shadow:0 4px 0 #87967c}body.reordering,body.reordering *{cursor:grabbing!important;user-select:none!important;-webkit-user-select:none!important}#sourceWrap{padding:12px}#sourceEditor{font-size:var(--text-size);line-height:1.7;min-height:calc(100vh - 100px);resize:none;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--card);tab-size:4}#sourceWrap[hidden],main[hidden]{display:none}#filename{flex-shrink:1;min-width:0}header .spacer{min-width:6px}header h1{font-size:13px}header button{font-size:11px;padding:4px 7px;white-space:nowrap}header #filename{max-width:90px}@media(max-width:480px){header #filename{display:none}}
+header{height:38px;min-height:38px}header h1,#filename{pointer-events:none}header button{padding:4px 7px;white-space:nowrap}button:disabled{opacity:.35;cursor:default}button[aria-pressed=true]{background:#829b7340;border-color:#829b73}.appmark{width:20px;height:20px;pointer-events:none;border-radius:5px}main{padding:12px;gap:10px}.card{position:relative}.card.dragging{opacity:.45;outline:2px dashed #87967c}.card.drop-before{box-shadow:0 -4px 0 #87967c}.card.drop-after{box-shadow:0 4px 0 #87967c}body.reordering,body.reordering *{cursor:grabbing!important;user-select:none!important;-webkit-user-select:none!important}#sourceWrap{padding:12px}#sourceEditor{font-size:var(--text-size);line-height:1.7;min-height:calc(100vh - 100px);resize:none;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--card);tab-size:4}#sourceWrap[hidden],main[hidden]{display:none}#filename{flex-shrink:1;min-width:0}header .spacer{min-width:6px}header h1{font-size:13px}header button{font-size:11px;padding:4px 7px;white-space:nowrap}
 .code-block{position:relative;margin:10px 0}.code-block pre{margin:0;padding:12px}.copy-code{position:absolute;top:4px;right:5px;z-index:1;padding:1px 5px;font-size:10px;line-height:1.5;user-select:none;-webkit-user-select:none;opacity:0;pointer-events:none;background:var(--surface,#f3f1e7);transition:opacity .12s}.code-block:hover>.copy-code,.copy-code:focus-visible{opacity:1;pointer-events:auto}.copy-code:focus-visible{outline:2px solid #87967c}
 
 .render{white-space:normal}
@@ -23,6 +23,13 @@ header{height:38px;min-height:38px}header h1,#filename{pointer-events:none}heade
 .card-heading:hover{background:var(--line);filter:none}
 .card-heading:focus-visible,.render input:focus-visible{outline:2px solid #87967c}
 .card-heading:focus-visible{outline-offset:-2px}
+.card-document{margin-inline-start:auto;max-width:55%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;opacity:.75}
+.card-heading .card-document+.grip{margin-inline-start:0;flex:none}
+#documents{display:flex;align-items:center;gap:6px;margin:10px 12px 0}
+#documents button{white-space:nowrap}
+#documents #filename{max-width:none;font-size:13px;opacity:.8}
+#filename,#documentPicker{flex:1;min-width:0}
+#documentPicker{color:inherit;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:4px}
 .card-heading .grip{margin-inline-start:auto;line-height:19px;opacity:.65;font-size:17px;cursor:grab}
 .card > .render{margin:0 20px 17px}
 .card{background:var(--card-bg,var(--card));color:var(--ink)}
@@ -74,7 +81,7 @@ html::-webkit-scrollbar,
 main{grid-template-columns:minmax(0,1fr)}
 .card,.render{min-width:0}
 .card.collapsed{cursor:pointer;user-select:none;-webkit-user-select:none}
-.privacy-obscured :is(#filename,#error,.render,.card-summary,#sourceEditor,#linkbox){filter:blur(14px);opacity:.18}
+.privacy-obscured :is(#filename,#documentPicker,.card-document,#error,.render,.card-summary,#sourceEditor,#linkbox){filter:blur(14px);opacity:.18}
 .privacy-obscured :is(.render,.card-summary,#sourceEditor){caret-color:transparent}
 .privacy-obscured .scroll-progress{visibility:hidden}
 @media(max-width:480px){
@@ -125,29 +132,46 @@ main{grid-template-columns:minmax(0,1fr)}
 .render [data-footnotes] h2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .render .card-marker{display:flex;align-items:center;gap:9px;margin:.65em 0;color:var(--muted);font-size:.75em;user-select:none;-webkit-user-select:none}
 .render .card-marker::before,.render .card-marker::after{content:'';flex:1;border-top:1px dashed var(--link,#39665e);opacity:.5}
-</style><header id="titlebar"><span id="filename"></span><span class="spacer"></span><button id="pinButton" aria-pressed="false" onclick="bridge('pin')" title="让便签显示在普通窗口上方">置顶</button><button id="sourceButton" type="button" aria-pressed="false" onclick="toggleSource()" title="编辑时显示整份 Markdown 原文">原文</button><button onclick="insertTable()">插入表格</button><button id="insertDividerButton" type="button" onclick="insertCardDivider()" disabled aria-label="插入卡片分隔符" title="在当前位置插入卡片分隔符">分隔符</button><button id="privacyButton" type="button" aria-pressed="false" onclick="bridge('privacy')" title="开启隐私模式，鼠标移开窗口时模糊便签">隐私</button><button onclick="bridge('settings')">设置</button><button onclick="bridge('hide')" title="隐藏（Esc）">收起</button></header><div id="formatbar" class="floating" role="toolbar" aria-label="文字格式" hidden>
+</style><header id="titlebar"><span class="spacer"></span><button id="pinButton" aria-pressed="false" onclick="bridge('pin')" title="让便签显示在普通窗口上方">置顶</button><button id="sourceButton" type="button" aria-pressed="false" onclick="toggleSource()" title="编辑时显示整份 Markdown 原文">原文</button><button id="insertTableButton" onclick="insertTable()">插入表格</button><button id="insertDividerButton" type="button" onclick="insertCardDivider()" disabled aria-label="插入卡片分隔符" title="在当前位置插入卡片分隔符">分隔符</button><button id="privacyButton" type="button" aria-pressed="false" onclick="bridge('privacy')" title="开启隐私模式，鼠标移开窗口时模糊便签">隐私</button><button onclick="bridge('settings')">设置</button><button onclick="bridge('hide')" title="隐藏（Esc）">收起</button></header><div id="formatbar" class="floating" role="toolbar" aria-label="文字格式" hidden>
 <button data-format="bold" title="加粗（⌘B）"><b>B</b></button><button data-format="italic" title="斜体（⌘I）"><i>I</i></button><button data-format="strikeThrough" title="删除线"><s>S</s></button><button data-format="h2" title="二级标题">H2</button><button data-format="h3" title="三级标题">H3</button><button data-format="insertUnorderedList" title="无序列表">• 列表</button><button data-format="insertOrderedList" title="有序列表">1. 列表</button><button data-format="task" title="待办列表">☐ 待办</button><button data-format="blockquote" title="引用">引用</button><button data-format="code" title="行内代码">代码</button><button data-format="pre" title="代码块">代码块</button><button data-format="link" title="链接">链接</button><button data-format="removeFormat" title="清除行内格式">清除</button><span id="linkbox" hidden><input id="linkurl" type="url" aria-label="链接地址" placeholder="https://example.com" style="width:190px"><button data-format="applyLink">确认</button><button data-format="cancelLink">取消</button></span></div>
-<div id="tablebar" class="floating" role="toolbar" aria-label="表格操作" hidden><button data-table="row">＋ 行</button><button data-table="column">＋ 列</button></div><div id="error"></div><main id="cards"></main><section id="sourceWrap" hidden><textarea id="sourceEditor" aria-label="Markdown 原文编辑" spellcheck="false"></textarea><span id="sourceScrollProgress" class="scroll-progress" aria-hidden="true" hidden></span></section><footer><button id="addCardButton" onclick="addCard()">＋ 新分组</button><span id="status">自动保存 · 双击原位编辑 · Esc 完成</span></footer><span id="windowScrollProgress" class="scroll-progress" aria-hidden="true" hidden></span><script src="gfm.js"></script><script>
-let blocks=[],separators=[],active=-1,editor=null,sourceMode=false,sourceSavedValue='';
-let folded=new Set(),cardHeights=new Map(),noteID='',documentRevision=0,editorSnapshot=null;
-let firstCardTag='',layoutInFile=false,cardColors=new Map(),openColorPicker=null;
+<div id="tablebar" class="floating" role="toolbar" aria-label="表格操作" hidden><button data-table="row">＋ 行</button><button data-table="column">＋ 列</button></div><div id="error"></div><div id="documents">
+<span id="filename"></span>
+<select id="documentPicker" hidden aria-label="当前文档" title="选择原文编辑、新分组和插入表格的目标文档"></select>
+<button id="closeFileButton" onclick="changeFiles('closeFile')" title="关闭当前文档，保留磁盘上的文件">关闭当前</button>
+<button id="appendFilesButton" onclick="changeFiles('appendFiles')">＋ 追加打开…</button>
+</div><main id="cards"></main><section id="sourceWrap" hidden><textarea id="sourceEditor" aria-label="Markdown 原文编辑" spellcheck="false"></textarea><span id="sourceScrollProgress" class="scroll-progress" aria-hidden="true" hidden></span></section><footer><button id="addCardButton" onclick="addCard()">＋ 新分组</button><span id="status">自动保存 · 双击原位编辑 · Esc 完成</span></footer><span id="windowScrollProgress" class="scroll-progress" aria-hidden="true" hidden></span><script src="gfm.js"></script><script>
+let blocks=[],active=-1,editor=null,sourceMode=false,sourceSavedValue='';
+let folded=new Set(),cardHeights=new Map(),documentRevision=0,editorSnapshot=null;
+let cardColors=new Map(),openColorPicker=null;
 const {minCardHeight,maxCardHeight}=jotsMarkdown;
 const wheelGestureGap=180;
 let cardWheel=null,resizingCard=null,resizeScrollSpace=0;
 const cardScrollProgress=new WeakMap();
 let scrollProgressFrame=0;
-const cardSeparator='\n\n'+jotsMarkdown.cardMarker+'\n\n';const $=id=>document.getElementById(id);const bridge=(type,value)=>window.webkit.messageHandlers.app.postMessage({type,value,noteID,revision:documentRevision});
-function documentSource(){
- const newline=blocks[0]?.match(/\r\n|[\r\n]/)?.[0]??separators[0]?.match(/\r\n|[\r\n]/)?.[0]??'\n';
- return blocks.reduce((text,block,i)=>{
-  const layout={folded:folded.has(i),height:cardHeights.get(i),...cardColors.get(i)};
+const cardSeparator='\n\n'+jotsMarkdown.cardMarker+'\n\n';const $=id=>document.getElementById(id);const bridge=(type,value,note=currentNote)=>window.webkit.messageHandlers.app.postMessage({type,value,noteID:note.noteID,revision:documentRevision});
+let currentNote={noteID:'',start:0,count:1,separators:[],header:'',text:''},notes=[currentNote];
+function noteAt(index){
+ return notes.find(note=>index>=note.start&&index<note.start+note.count)??currentNote;
+}
+function selectNote(note){
+ currentNote=note;
+ $('filename').textContent=note.name;
+ $('documentPicker').value=note.noteID;
+}
+function documentSource(note=currentNote){
+ const {start,count,separators,header:firstCardTag}=note;
+ const cards=blocks.slice(start,start+count);
+ const newline=cards[0]?.match(/\r\n|[\r\n]/)?.[0]??separators[0]?.match(/\r\n|[\r\n]/)?.[0]??'\n';
+ return cards.reduce((text,block,i)=>{
+  const index=start+i;
+  const layout={folded:folded.has(index),height:cardHeights.get(index),...cardColors.get(index)};
   if(i===0){
    if(!firstCardTag&&!layout.folded&&layout.height===undefined&&!layout.bg&&!layout.fg)return block;
    const at=jotsMarkdown.headerOffset(block);
    const before=block.slice(0,at),after=block.slice(at);
    const tag=jotsMarkdown.writeTag(firstCardTag,{first:true,...layout});
    const leading=before.length>1&&!/[\r\n]$/.test(before)?newline:'';
-   const trailing=(after||blocks.length>1)&&!/[\r\n]$/.test(tag)?newline:'';
+   const trailing=(after||cards.length>1)&&!/[\r\n]$/.test(tag)?newline:'';
    return before+leading+tag+trailing+after;
   }
   const separator=jotsMarkdown.writeTag(separators[i-1]??cardSeparator,layout);
@@ -156,22 +180,37 @@ function documentSource(){
   return text+before+separator+after+block;
  },'');
 }
+// Keep card indices contiguous for the UI, but parse each file independently.
+function rebuildBlocks(){
+ blocks=[];folded.clear();cardHeights.clear();cardColors.clear();
+ for(const note of notes){
+  const next=jotsMarkdown.split(note.text);
+  note.start=blocks.length;note.count=next.cards.length;
+  note.header=next.header;note.separators=next.separators;
+  note.layoutInFile=next.layouts.some(layout=>layout.hasLayout);
+  blocks.push(...next.cards);
+  next.layouts.forEach(({folded:collapsed,height,bg,fg},local)=>{
+   const i=note.start+local;
+   if(collapsed)folded.add(i);
+   if(height!==undefined)cardHeights.set(i,height);
+   if(bg||fg)cardColors.set(i,{bg,fg});
+  });
+ }
+}
 function updateBlocks(text){
- const next=jotsMarkdown.split(text);
- blocks=next.cards;separators=next.separators;
- firstCardTag=next.header;layoutInFile=next.layouts.some(layout=>layout.hasLayout);
- folded=new Set(next.layouts.flatMap((layout,i)=>layout.folded?[i]:[]));
- cardHeights=new Map(next.layouts.flatMap((layout,i)=>layout.height===undefined?[]:[[i,layout.height]]));
- cardColors=new Map(next.layouts.flatMap(({bg,fg},i)=>bg||fg?[[i,{bg,fg}]]:[]));
+ currentNote.text=text;
+ rebuildBlocks();
 }
 let definitionCache=new Map();
 function render(md, index=active, editing=false, trackInline=false){
- const shared=blocks.flatMap((block,i)=>{
+ const note=noteAt(index);
+ const shared=blocks.slice(note.start,note.start+note.count).flatMap((block,local)=>{
+  const i=note.start+local;
   if(i===index)return [];
   if(!definitionCache.has(block))definitionCache.set(block,jotsMarkdown.definitions(block));
   return definitionCache.get(block);
  });
- return jotsMarkdown.render(md,shared,editing,trackInline)||'<p class="empty">双击这里，写点什么…</p>';
+ return jotsMarkdown.render(md,shared,editing,trackInline,note.imageHost)||'<p class="empty">双击这里，写点什么…</p>';
 }
 function taskUpdate(source,offset,checked){
  if(!Number.isInteger(offset)||!/^\[[ xX]\]$/.test(source.slice(offset-1,offset+2)))return source;
@@ -428,9 +467,9 @@ document.addEventListener('compositionend',e=>{
 function bindTextInput(element){
  element.oninput=e=>{if(composing||formatting||isCompositionInput(e))return;recordCommittedInput(element);};
 }
-function persistCardLayout(){
- firstCardTag||=jotsMarkdown.writeTag('',{first:true});
- save();
+function persistCardLayout(index){
+ noteAt(index).header||=jotsMarkdown.writeTag('',{first:true});
+ save(index);
 }
 function updateScrollProgress(scroller,indicator){
  const viewport=scroller.clientHeight,total=scroller.scrollHeight;
@@ -499,7 +538,7 @@ function installCardColors(card,index){
   if(get(target)===value)return;
   const colors={...cardColors.get(index),[target]:value};
   if(colors.bg||colors.fg)cardColors.set(index,colors);else cardColors.delete(index);
-  save();
+  save(index);
  };
  const presetRow=panel.querySelector('.card-color-presets');
  for(const [name,color] of colorPresets){
@@ -567,6 +606,7 @@ function draw(){
  for(const i of cardHeights.keys())if(i>=blocks.length)cardHeights.delete(i);
  for(const i of cardColors.keys())if(i>=blocks.length)cardColors.delete(i);
  blocks.forEach((block,i)=>{
+  const note=noteAt(i);
   const card=document.createElement('section');card.className='card';
   const content=document.createElement('div');content.className='render card-content';content.innerHTML=render(block,i);
   const indicator=document.createElement('span');indicator.className='scroll-progress';indicator.hidden=true;
@@ -579,7 +619,9 @@ function draw(){
     e.preventDefault();
     let anchor=href.slice(1);
     try{anchor=decodeURIComponent(anchor);}catch{}
-    (Array.from(content.querySelectorAll('[id]')).find(node=>node.id===anchor)||document.getElementById(anchor))?.scrollIntoView({block:'nearest'});
+    const findAnchor=root=>Array.from(root.querySelectorAll('[id]')).find(node=>node.id===anchor);
+    const siblings=Array.from($('cards').children).slice(note.start,note.start+note.count);
+    (findAnchor(content)||siblings.map(findAnchor).find(Boolean))?.scrollIntoView({block:'nearest'});
    }
   };
   content.onchange=e=>{
@@ -587,7 +629,7 @@ function draw(){
    if(composing||editor===content){box.checked=!box.checked;return;}
    const updated=taskUpdate(blocks[i],Number(box.dataset.taskOffset),box.checked);
    if(updated===blocks[i]){box.checked=!box.checked;return;}
-   blocks[i]=updated;box.defaultChecked=box.checked;save();
+   blocks[i]=updated;box.defaultChecked=box.checked;save(i);
   };
   content.ondblclick=e=>{
    if(e.target.closest('input,button,a'))return;
@@ -599,7 +641,14 @@ function draw(){
    ||block.split(/\r?\n/).find(line=>line.trim())?.trim()||'空白分组';
   const heading=document.createElement('button');heading.className='card-heading';heading.type='button';
   const grip=document.createElement('span');grip.className='grip';grip.textContent='⠿';grip.setAttribute('aria-hidden','true');
-  heading.append(summary,grip);
+  heading.append(summary);
+  if(notes.length>1){
+   const name=document.createElement('span');name.className='card-document';
+   name.textContent=note.name;name.title=note.noteID;
+   heading.append(name);
+   card.addEventListener('click',()=>{if(!editor)selectNote(note);},true);
+  }
+  heading.append(grip);
   content.id='card-content-'+i;
   heading.setAttribute('aria-controls',content.id);
   const resize=document.createElement('div');resize.className='card-resize';resize.tabIndex=0;
@@ -620,10 +669,10 @@ function draw(){
      (!folded.has(i)&&!heading.contains(event.target)))return;
    if(composing)return;
    const wasEditing=active===i;
-   firstCardTag||=jotsMarkdown.writeTag('',{first:true});
+   note.header||=jotsMarkdown.writeTag('',{first:true});
    if(folded.has(i))folded.delete(i);else folded.add(i);
    if(wasEditing){finish();$('cards').children[i]?.querySelector('.card-heading')?.focus({preventScroll:true});}
-   else{apply();persistCardLayout();}
+   else{apply();persistCardLayout(i);}
   };
   apply();card.append(heading,content,indicator,resize);
   installCardColors(card,i);
@@ -632,21 +681,29 @@ function draw(){
  });
  active=-1;editor=null;editorSnapshot=null;setEditingUI(false);bridge('editing',false);
 }
-function save(){
+function save(index=active){
  if(composing)return;
  scheduleScrollProgress();
  if(sourceMode){
   sourceSavedValue=$('sourceEditor').value;
-  updateBlocks(sourceSavedValue);$('status').textContent='保存中…';bridge('save',sourceSavedValue);return;
+  currentNote.text=sourceSavedValue;$('status').textContent='保存中…';bridge('save',sourceSavedValue);return;
  }
- if(editor&&active>=0&&editor.innerHTML!==editor.dataset.savedHTML){blocks[active]=sourceOf(editor);editor.dataset.savedHTML=editor.innerHTML;}
- $('status').textContent='保存中…';bridge('save',documentSource());
+ const note=noteAt(index);
+ if(editor&&active>=0&&editor.innerHTML!==editor.dataset.savedHTML){
+  blocks[active]=sourceOf(editor);editor.dataset.savedHTML=editor.innerHTML;
+  if(noteAt(active)!==note)saveDocument(noteAt(active));
+ }
+ saveDocument(note);
+}
+function saveDocument(note){
+ note.text=documentSource(note);
+ $('status').textContent='保存中…';bridge('save',note.text,note);
 }
 function finish(normalize=true){
  if(composing)return;cancelPendingInput();
  if(sourceMode){leaveSource();return;}if(!editor)return;
  save();editor.contentEditable='false';editor=null;active=-1;
- if(normalize)updateBlocks(documentSource());
+ if(normalize)rebuildBlocks();
  draw();
 }
 function caretAt(x,y){
@@ -662,7 +719,8 @@ function edit(i,x,y){
   save();editor.contentEditable='false';editor.oninput=null;editor.onkeydown=null;editor.onpaste=null;
   editor.innerHTML=render(blocks[active],active);
  }
- if(folded.delete(i)){persistCardLayout();draw();}
+ selectNote(noteAt(i));
+ if(folded.delete(i)){persistCardLayout(i);draw();}
  active=i;editor=$('cards').children[i].querySelector('.render');
  const range=x===undefined?null:caretAt(x,y);
  editor.contentEditable='true';editor.spellcheck=false;editor.setAttribute('aria-label','编辑分组 '+(i+1));editor.focus({preventScroll:true});
@@ -682,11 +740,13 @@ function edit(i,x,y){
 }
 function addCard(){
  if(composing)return;finish();
- if(jotsMarkdown.split(documentSource()+cardSeparator).cards.length<=blocks.length){
+ if(jotsMarkdown.split(documentSource()+cardSeparator).cards.length<=currentNote.count){
   showError('请先关闭末尾的代码块或 HTML 块，再添加分组。');
   return;
  }
- separators.push(cardSeparator);blocks.push('');draw();save();edit(blocks.length-1);editor.scrollIntoView({block:'nearest'});
+ updateBlocks(documentSource()+cardSeparator);
+ const index=currentNote.start+currentNote.count-1;
+ draw();save(index);edit(index);editor.scrollIntoView({block:'nearest'});
 }
 function isCardDividerAt(source,offset){
  return jotsMarkdown.split(source).offsets.includes(offset);
@@ -745,7 +805,7 @@ function insertCardDivider(){
 function insertTable(){
  if(composing)return;cancelPendingInput();
  if(sourceMode){const field=$('sourceEditor');field.setRangeText('\n\n| 项目 | 内容 |\n| --- | --- |\n|  |  |\n|  |  |\n',field.selectionStart,field.selectionEnd,'end');field.focus();save();return;}
- if(active<0)edit(Math.max(0,blocks.length-1));
+ if(active<0)edit(currentNote.start+currentNote.count-1);
  const marked=markedSource(),table='\n\n| 项目 | 内容 |\n| --- | --- |\n| '+CARET+' |  |\n|  |  |\n';
  const next=marked.replace(CARET,table);pushHistory(next);restore(next);save();editor.focus({preventScroll:true});
 }
@@ -970,6 +1030,19 @@ function setEditingUI(editing){
  button.textContent=sourceMode?'渲染':'原文';
  button.title=sourceMode?'返回 Markdown 渲染视图':'显示整份 Markdown 原文';
 }
+function changeFiles(action){
+ if(composing)return;
+ finish();
+ bridge(action);
+}
+$('documentPicker').onchange=event=>{
+ const next=notes.find(note=>note.noteID===event.target.value);
+ if(composing||!next){selectNote(currentNote);return;}
+ const raw=sourceMode;
+ finish();selectNote(next);
+ if(raw)toggleSource();
+ else $('cards').children[next.start]?.scrollIntoView({block:'nearest'});
+};
 function toggleSource(){
  if(composing)return;
  if(sourceMode){leaveSource();return;}
@@ -986,7 +1059,7 @@ function toggleSource(){
 function leaveSource(){
  if(composing)return;
  if($('sourceEditor').value!==sourceSavedValue)save();
- updateBlocks(documentSource());
+ rebuildBlocks();
  sourceMode=false;$('sourceWrap').hidden=true;$('cards').hidden=false;draw();
  $('status').textContent='自动保存 · 双击原位编辑 · Esc 完成';
 }
@@ -1067,7 +1140,7 @@ function installCardResize(card,content,handle,index){
   showHeight(height);
   if(cardHeights.get(index)===height)return;
   if(height===undefined)cardHeights.delete(index);else cardHeights.set(index,height);
-  persistCardLayout();
+  persistCardLayout(index);
  };
  handle.setAttribute('aria-valuemin',String(minCardHeight));
  handle.setAttribute('aria-valuemax',String(maxCardHeight));
@@ -1129,7 +1202,7 @@ function installCardResize(card,content,handle,index){
  showHeight(cardHeights.get(index));
 }
 function moveBlock(from,to){
- if(from===to)return;
+ if(from===to||noteAt(from)!==noteAt(to))return;
  const state=blocks.map((_,i)=>({collapsed:folded.has(i),height:cardHeights.get(i),colors:cardColors.get(i)}));
  const [block]=blocks.splice(from,1);blocks.splice(to,0,block);
  const [layout]=state.splice(from,1);state.splice(to,0,layout);
@@ -1148,6 +1221,8 @@ function updateDrop(y){
  cards.forEach(el=>el.classList.remove('drop-before','drop-after'));
  let slot=cards.length;
  for(let i=0;i<cards.length;i++){const rect=cards[i].getBoundingClientRect();if(y<rect.top+rect.height/2){slot=i;break;}}
+ const note=noteAt(reorder.from);
+ slot=Math.max(note.start,Math.min(note.start+note.count,slot));
  reorder.to=slot>reorder.from?slot-1:slot;
  if(reorder.to!==reorder.from){if(slot<cards.length)cards[slot].classList.add('drop-before');else cards.at(-1).classList.add('drop-after');}
 }
@@ -1178,8 +1253,8 @@ document.addEventListener('pointerup',e=>{
  setTimeout(()=>{reorderClickCard=null;},0);
  e.preventDefault();
  if(from===to)return;
- finish(false);moveBlock(from,to);
- if(jotsMarkdown.split(documentSource()).cards.length!==blocks.length){
+ finish(false);selectNote(noteAt(from));moveBlock(from,to);
+ if(jotsMarkdown.split(documentSource()).cards.length!==currentNote.count){
   moveBlock(to,from);
   showError('这个顺序会让分组标记进入代码块或 HTML 块，无法保存。');
   return;
@@ -1201,20 +1276,43 @@ window.codeCopied=(id,success)=>{
 document.addEventListener('mousedown',e=>{if(e.target.closest('.copy-code'))e.preventDefault();},true);
 document.addEventListener('click',e=>{const button=e.target.closest('.copy-code');if(button){e.preventDefault();e.stopPropagation();copyCode(button);}},true);
 document.addEventListener('dblclick',e=>{if(e.target.closest('.copy-code')){e.preventDefault();e.stopPropagation();}},true);
-window.loadNote=(text,name,id='',indices=[],revision=0,heights={})=>{
- sourceMode=false;noteID=id;documentRevision=revision;
- $('sourceWrap').hidden=true;$('cards').hidden=false;updateBlocks(text);
- let migrate=false;
- if(!layoutInFile){
-  const validIndex=i=>Number.isInteger(i)&&i>=0&&i<blocks.length;
-  folded=new Set(indices.filter(validIndex));
-  cardHeights=new Map(Object.entries(heights).map(([i,height])=>[Number(i),height])
-   .filter(([i,height])=>validIndex(i)&&Number.isInteger(height)&&height>=minCardHeight&&height<=maxCardHeight));
-  migrate=folded.size>0||cardHeights.size>0;
-  if(migrate)firstCardTag=jotsMarkdown.writeTag('',{first:true});
+window.loadNote=(text,name,noteID='',foldedCards=[],revision=0,cardHeights={})=>
+ loadNotes([{text,name,noteID,foldedCards,cardHeights}],revision);
+window.loadNotes=(files,revision=0)=>{
+ clearReorder();composing=false;sourceMode=false;documentRevision=revision;
+ $('sourceWrap').hidden=true;$('cards').hidden=false;
+ const previousIndex=notes.indexOf(currentNote);
+ notes=files.map(file=>({...file}));
+ const picker=$('documentPicker');
+ picker.hidden=notes.length<2;
+ $('filename').hidden=!picker.hidden;
+ $('closeFileButton').hidden=!notes.length;
+ for(const id of ['sourceButton','insertTableButton','addCardButton'])$(id).disabled=!notes.length;
+ if(!picker.hidden)picker.replaceChildren(...notes.map(note=>{
+  const duplicate=notes.some(other=>other!==note&&other.name===note.name);
+  return new Option(duplicate?note.noteID:note.name,note.noteID);
+ }));
+ const adjacent=notes[Math.min(previousIndex,notes.length-1)];
+ selectNote(notes.find(note=>note.noteID===currentNote.noteID)??adjacent??notes[0]??{name:'未打开文档',noteID:''});
+ rebuildBlocks();
+ for(const note of notes){
+  if(note.layoutInFile)continue;
+  const valid=i=>Number.isInteger(i)&&i>=0&&i<note.count;
+  let migrate=false;
+  for(const i of note.foldedCards??[]){
+   if(valid(i)){folded.add(note.start+i);migrate=true;}
+  }
+  for(const [key,height] of Object.entries(note.cardHeights??{})){
+   if(valid(Number(key))&&Number.isInteger(height)&&height>=minCardHeight&&height<=maxCardHeight){
+    cardHeights.set(note.start+Number(key),height);migrate=true;
+   }
+  }
+  if(migrate){
+   note.header=jotsMarkdown.writeTag('',{first:true});
+   note.text=documentSource(note);bridge('migrateCardLayout',note.text,note);
+  }
  }
- $('filename').textContent=name;draw();$('status').textContent='自动保存 · 双击原位编辑 · Esc 完成';
- if(migrate)bridge('migrateCardLayout',documentSource());
+ draw();$('status').textContent=notes.length?'自动保存 · 双击原位编辑 · Esc 完成':'点击「追加打开」选择 Markdown 文件';
 };
-window.saved=()=>{$('status').textContent=sourceMode?'已保存 · Markdown 原文 · Esc 完成':editor?'已保存 · 实时渲染 · Esc 完成':'已保存 · 双击原位编辑';$('error').style.display='none';};window.showError=message=>{$('error').textContent=message;$('error').style.display='block';};window.theme=(color,opacity,dark)=>{document.documentElement.style.setProperty('--surface',color);document.documentElement.style.setProperty('--theme-ink',dark?'#eceee6':'#34362f');document.documentElement.style.setProperty('--ink','var(--theme-ink)');document.documentElement.style.setProperty('--card',dark?'rgba(255,255,255,.06)':'rgba(255,255,255,.45)');document.documentElement.style.setProperty('--line',dark?'rgba(255,255,255,.12)':'rgba(45,50,40,.12)');document.documentElement.style.colorScheme=dark?'dark':'light';document.documentElement.style.setProperty('--link',dark?'#9bd3c4':'#39665e');document.documentElement.style.setProperty('--bold',dark?'#ff8a8a':'#bf3434');};document.addEventListener('keydown',e=>{if(e.key!=='Escape'||sourceMode||e.isComposing||composing)return;if(editor){finish();return;}bridge(document.documentElement.classList.contains('native-fullscreen')?'fullscreen':'hide');});bridge('ready');if(window.initialNote){setPrivacy(!!initialNote.privacyEnabled,false);loadNote(initialNote.text,initialNote.name,initialNote.noteID,initialNote.foldedCards,initialNote.revision,initialNote.cardHeights);theme(initialNote.color,initialNote.opacity,initialNote.dark);setTextSize(initialNote.fontSize);}
+window.saved=()=>{$('status').textContent=sourceMode?'已保存 · Markdown 原文 · Esc 完成':editor?'已保存 · 实时渲染 · Esc 完成':'已保存 · 双击原位编辑';$('error').style.display='none';};window.showError=message=>{$('error').textContent=message;$('error').style.display='block';};window.theme=(color,opacity,dark)=>{document.documentElement.style.setProperty('--surface',color);document.documentElement.style.setProperty('--theme-ink',dark?'#eceee6':'#34362f');document.documentElement.style.setProperty('--ink','var(--theme-ink)');document.documentElement.style.setProperty('--card',dark?'rgba(255,255,255,.06)':'rgba(255,255,255,.45)');document.documentElement.style.setProperty('--line',dark?'rgba(255,255,255,.12)':'rgba(45,50,40,.12)');document.documentElement.style.colorScheme=dark?'dark':'light';document.documentElement.style.setProperty('--link',dark?'#9bd3c4':'#39665e');document.documentElement.style.setProperty('--bold',dark?'#ff8a8a':'#bf3434');};document.addEventListener('keydown',e=>{if(e.key!=='Escape'||sourceMode||e.isComposing||composing)return;if(editor){finish();return;}bridge(document.documentElement.classList.contains('native-fullscreen')?'fullscreen':'hide');});bridge('ready');if(window.initialNote){setPrivacy(!!initialNote.privacyEnabled,false);loadNotes(initialNote.notes,initialNote.revision);theme(initialNote.color,initialNote.opacity,initialNote.dark);setTextSize(initialNote.fontSize);}
 </script></html>

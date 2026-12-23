@@ -54,8 +54,8 @@ struct SettingsView: View {
             Text("随手记设置").font(.title2.bold())
             VStack(alignment: .leading, spacing: 8) {
                 Text("Markdown 文件").font(.headline)
-                Text(prefs.fileName).font(.caption).foregroundStyle(.secondary).textSelection(.enabled).lineLimit(3)
-                HStack { Button("选择文件…", action: choose); Button("在 Finder 中查看", action: reveal) }
+                Text(prefs.fileName.isEmpty ? "未打开文档" : prefs.fileName).font(.caption).foregroundStyle(.secondary).textSelection(.enabled).lineLimit(3)
+                HStack { Button("选择文件（可多选）…", action: choose); Button("在 Finder 中查看", action: reveal).disabled(prefs.fileName.isEmpty) }
             }
             Picker("展开位置", selection: $prefs.position) {
                 Text("菜单栏图标下方").tag("menu")
@@ -94,6 +94,30 @@ func nsColor(_ hex: String) -> NSColor {
     return NSColor(srgbRed: CGFloat((n >> 16) & 255) / 255, green: CGFloat((n >> 8) & 255) / 255, blue: CGFloat(n & 255) / 255, alpha: 1)
 }
 
+final class NoteFile {
+    let url: URL
+    let imageHost = UUID().uuidString.lowercased()
+    let scoped: Bool
+    var content: String
+    var lastDiskContent: String
+    var saveFailed = false
+    var id: String { url.standardizedFileURL.path }
+
+    init(_ url: URL) throws {
+        self.url = url
+        scoped = url.startAccessingSecurityScopedResource()
+        do {
+            content = try String(contentsOf: url, encoding: .utf8)
+            lastDiskContent = content
+        } catch {
+            if scoped { url.stopAccessingSecurityScopedResource() }
+            throw error
+        }
+    }
+
+    deinit { if scoped { url.stopAccessingSecurityScopedResource() } }
+}
+
 final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavigationDelegate, WKURLSchemeHandler, NSWindowDelegate {
     let prefs = Preferences()
     var statusItem: NSStatusItem!
@@ -103,14 +127,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
     var settings: NSWindow?
     var hotKey: EventHotKeyRef?
     var handler: EventHandlerRef?
-    var fileURL: URL!
-    var scopedURL: URL?
-    var content = ""
-    var lastDiskContent = ""
+    var notes: [NoteFile] = []
+    var saveFailed: Bool { notes.contains(where: \.saveFailed) }
     var ready = false
     var documentRevision = 0
     var timer: Timer?
-    var saveFailed = false
     var isEditing = false
     var hotKeyError: String?
     var isPinned = false
@@ -143,37 +164,43 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
     }
 
     func openInitialFile() throws {
-        if let bookmark = prefs.defaults.data(forKey: "fileBookmark") {
+        let saved = prefs.defaults.array(forKey: "fileBookmarks") as? [Data]
+        let bookmarks = saved ?? prefs.defaults.data(forKey: "fileBookmark").map { [$0] } ?? []
+        var errors: [String] = []
+        var refresh = false
+        for bookmark in bookmarks {
             do {
                 var stale = false
                 let url = try URL(resolvingBookmarkData: bookmark, options: [.withSecurityScope], relativeTo: nil, bookmarkDataIsStale: &stale)
-                if url.startAccessingSecurityScopedResource() { scopedURL = url }
-                content = try String(contentsOf: url, encoding: .utf8)
-                fileURL = url
-                if stale { remember(url) }
-            } catch {
-                scopedURL?.stopAccessingSecurityScopedResource(); scopedURL = nil
-                alert("上次的文件无法读取", "将打开默认便签。你可以在设置中重新选择文件。\n\(error.localizedDescription)")
-            }
+                notes.append(try NoteFile(url))
+                refresh = refresh || stale
+            } catch { errors.append(error.localizedDescription) }
         }
-        if fileURL == nil {
+        if !errors.isEmpty {
+            alert("部分文件无法读取", errors.joined(separator: "\n"))
+        } else if refresh { remember() }
+        if notes.isEmpty && saved?.isEmpty != true {
             let folder = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("Suishouji", isDirectory: true)
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-            fileURL = folder.appendingPathComponent("便签.md")
+            let fileURL = folder.appendingPathComponent("便签.md")
             if !FileManager.default.fileExists(atPath: fileURL.path) {
                 let welcome = "# 随手记\n\n把零散的想法，放在随时能找到的地方。\n\n- 双击文字原位编辑，自动保存\n- 按 **Esc** 或 **⌘ Enter** 完成编辑\n- 按 **⌃ ⌥ Space** 展开或隐藏\n\n<!-- jots:card -->\n\n## 今日待办\n\n- [ ] 记录一件重要的事\n- [ ] 留一点时间给自己\n\n<!-- jots:card -->\n\n## 常用信息\n\n| 项目 | 内容 |\n| --- | --- |\n| 灵感 | 从这里开始 |\n"
                 try welcome.write(to: fileURL, atomically: true, encoding: .utf8)
             }
-            content = try String(contentsOf: fileURL, encoding: .utf8)
+            notes = [try NoteFile(fileURL)]
         }
-        lastDiskContent = content
-        prefs.fileName = fileURL.path
+        updateFileNames()
     }
 
-    func remember(_ url: URL) {
+    func updateFileNames() {
+        prefs.fileName = notes.map { $0.url.path }.joined(separator: "\n")
+    }
+
+    func remember() {
         do {
-            let bookmark = try url.bookmarkData(options: [.withSecurityScope], includingResourceValuesForKeys: nil, relativeTo: nil)
-            prefs.defaults.set(bookmark, forKey: "fileBookmark")
+            let bookmarks = try notes.map { try $0.url.bookmarkData(options: [.withSecurityScope], includingResourceValuesForKeys: nil, relativeTo: nil) }
+            prefs.defaults.set(bookmarks, forKey: "fileBookmarks")
+            prefs.defaults.removeObject(forKey: "fileBookmark")
         } catch { alert("无法记住所选文件", error.localizedDescription) }
     }
 
@@ -248,8 +275,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         // Seed the first document before its script runs: no empty first paint or bridge round trip.
         let color = nsColor(prefs.color).usingColorSpace(.deviceRGB)!
         panel.backgroundColor = .clear
-        let initial: [String: Any] = ["text": content, "name": fileURL.lastPathComponent,
-            "noteID": noteID, "foldedCards": foldedCards, "cardHeights": cardHeights, "revision": documentRevision,
+        let initial: [String: Any] = ["notes": editorNotes, "revision": documentRevision,
             "color": prefs.color, "opacity": prefs.opacity,
             "dark": color.redComponent * 0.299 + color.greenComponent * 0.587 + color.blueComponent * 0.114 < 0.5,
             "fontSize": prefs.defaults.object(forKey: "fontSize") as? Int ?? 15,
@@ -291,21 +317,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         guard ready, let data = try? JSONSerialization.data(withJSONObject: args), let array = String(data: data, encoding: .utf8) else { return }
         web.evaluateJavaScript("\(function)(...\(array))", completionHandler: nil)
     }
-    var noteID: String { fileURL.standardizedFileURL.path }
-    var foldedCards: [Int] { (prefs.defaults.dictionary(forKey: "foldedCards")?[noteID] as? [Int]) ?? [] }
-    var cardHeights: [String: Int] { (prefs.defaults.dictionary(forKey: "cardHeights")?[noteID] as? [String: Int]) ?? [:] }
+    var editorNotes: [[String: Any]] {
+        notes.map { note in
+            ["text": note.content, "name": note.url.lastPathComponent, "noteID": note.id, "imageHost": note.imageHost,
+             "foldedCards": prefs.defaults.dictionary(forKey: "foldedCards")?[note.id] as? [Int] ?? [],
+             "cardHeights": prefs.defaults.dictionary(forKey: "cardHeights")?[note.id] as? [String: Int] ?? [:]]
+        }
+    }
     func loadNote() {
         documentRevision += 1
         sendNoteToEditor()
     }
 
     func sendNoteToEditor() {
-        js("loadNote", [content, fileURL.lastPathComponent, noteID, foldedCards, documentRevision, cardHeights])
+        js("loadNotes", [editorNotes, documentRevision])
     }
 
     func webView(_ webView: WKWebView, start task: any WKURLSchemeTask) {
         func fail() { task.didFailWithError(URLError(.fileDoesNotExist)) }
-        guard let url = task.request.url, url.host == "document" else { fail(); return }
+        guard let url = task.request.url, let fileURL = notes.first(where: { $0.imageHost == url.host })?.url
+        else { fail(); return }
         let directory = fileURL.deletingLastPathComponent().resolvingSymlinksInPath().standardizedFileURL
         let relative = String(url.path.dropFirst())
         let image = directory.appendingPathComponent(relative).resolvingSymlinksInPath().standardizedFileURL
@@ -527,9 +558,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
             updatePrivacy()
             if let error = hotKeyError { js("showError", [error]) }
         case "save", "migrateCardLayout":
-            guard body["noteID"] as? String == noteID, body["revision"] as? Int == documentRevision,
+            guard body["revision"] as? Int == documentRevision, let id = body["noteID"] as? String,
+                  let note = notes.first(where: { $0.id == id }),
                   let text = body["value"] as? String else { return }
-            save(text, migratingLayout: type == "migrateCardLayout")
+            save(text, to: note, migratingLayout: type == "migrateCardLayout")
         case "fontSize": if let size = body["value"] as? Int { prefs.defaults.set(min(28, max(11, size)), forKey: "fontSize") }
         case "editing": isEditing = body["value"] as? Bool ?? false
         case "hide": hide()
@@ -553,20 +585,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
                 let copied = clipboard.setString(text, forType: .string)
                 js("codeCopied", [id, copied])
             }
+        case "appendFiles":
+            guard body["revision"] as? Int == documentRevision else { return }
+            chooseFile(appending: true)
+        case "closeFile":
+            guard body["revision"] as? Int == documentRevision, let id = body["noteID"] as? String else { return }
+            closeFile(id)
         case "settings": showSettings()
         default: break
         }
     }
 
-    func save(_ text: String, migratingLayout: Bool = false) {
-        content = text
+    func save(_ text: String, to note: NoteFile, migratingLayout: Bool = false) {
+        let fileURL = note.url
+        note.content = text
         do {
             let disk = try String(contentsOf: fileURL, encoding: .utf8)
-            if disk != lastDiskContent {
+            if disk != note.lastDiskContent {
                 // Preserve the unsaved edit beside the original before accepting external changes.
                 let backup = fileURL.deletingLastPathComponent().appendingPathComponent("便签-冲突副本-\(UUID().uuidString.prefix(8)).md")
-                try content.write(to: backup, atomically: true, encoding: .utf8)
-                content = disk; lastDiskContent = disk; saveFailed = false; loadNote()
+                try note.content.write(to: backup, atomically: true, encoding: .utf8)
+                note.content = disk; note.lastDiskContent = disk; note.saveFailed = false; loadNote()
                 js("showError", ["文件被其他程序修改。你的编辑已保存在：\(backup.lastPathComponent)，当前显示外部最新内容。"])
                 return
             }
@@ -574,25 +613,38 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
             if migratingLayout {
                 for key in ["foldedCards", "cardHeights"] {
                     var legacy = prefs.defaults.dictionary(forKey: key) ?? [:]
-                    legacy.removeValue(forKey: noteID)
+                    legacy.removeValue(forKey: note.id)
                     prefs.defaults.set(legacy, forKey: key)
                 }
             }
-            lastDiskContent = text; saveFailed = false; js("saved")
-        } catch { saveFailed = true; js("showError", ["保存失败，当前编辑仍保留在窗口中：\(error.localizedDescription)"] ) }
+            note.lastDiskContent = text; note.saveFailed = false
+            if !saveFailed { js("saved") }
+        } catch { note.saveFailed = true; js("showError", ["\(fileURL.lastPathComponent) 保存失败，当前编辑仍保留在窗口中：\(error.localizedDescription)"] ) }
     }
     func checkExternalChanges() {
-        guard fileURL != nil, !saveFailed, !isEditing else { return }
-        do {
-            let disk = try String(contentsOf: fileURL, encoding: .utf8)
-            if disk != lastDiskContent { content = disk; lastDiskContent = disk; loadNote() }
-        } catch { js("showError", ["文件暂时无法读取：\(error.localizedDescription)"]) }
+        guard ready, !isEditing else { return }
+        var changed = false
+        for note in notes where !note.saveFailed {
+            do {
+                let disk = try String(contentsOf: note.url, encoding: .utf8)
+                if disk != note.lastDiskContent {
+                    note.content = disk
+                    note.lastDiskContent = disk
+                    changed = true
+                }
+            } catch { js("showError", ["\(note.url.lastPathComponent) 暂时无法读取：\(error.localizedDescription)"]) }
+        }
+        if changed { loadNote() }
+    }
+
+    func retryFailedSaves() {
+        for note in notes where note.saveFailed { save(note.content, to: note) }
     }
 
     @objc func showSettings() {
         if settings == nil {
             let view = SettingsView(prefs: prefs, choose: { [weak self] in self?.chooseFile() }, reveal: { [weak self] in
-                if let url = self?.fileURL { NSWorkspace.shared.activateFileViewerSelecting([url]) }
+                if let notes = self?.notes { NSWorkspace.shared.activateFileViewerSelecting(notes.map(\.url)) }
             })
             let window = NSWindow(contentViewController: NSHostingController(rootView: view))
             window.title = "随手记设置"; window.styleMask = [.titled, .closable]; window.isReleasedWhenClosed = false; window.center()
@@ -600,18 +652,46 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         }
         NSApp.activate(ignoringOtherApps: true); settings?.makeKeyAndOrderFront(nil)
     }
-    func chooseFile() {
-        if saveFailed { save(content); if saveFailed { alert("请先保存当前编辑", "修复文件权限或文件位置后，再切换文件。"); return } }
+    func chooseFile(appending: Bool = false) {
         let picker = NSOpenPanel(); picker.allowedContentTypes = [UTType(filenameExtension: "md") ?? .plainText, .plainText]
-        picker.canChooseDirectories = false; picker.allowsMultipleSelection = false; picker.message = "选择要显示的 Markdown 文件（UTF-8）"
-        guard picker.runModal() == .OK, let url = picker.url else { return }
-        let scoped = url.startAccessingSecurityScopedResource()
-        do {
-            let text = try String(contentsOf: url, encoding: .utf8)
-            scopedURL?.stopAccessingSecurityScopedResource(); scopedURL = scoped ? url : nil
-            fileURL = url; content = text; lastDiskContent = text; prefs.fileName = url.path; remember(url); loadNote()
-        } catch { if scoped { url.stopAccessingSecurityScopedResource() }; alert("无法读取文件", error.localizedDescription) }
+        picker.canChooseDirectories = false; picker.allowsMultipleSelection = true
+        picker.message = appending ? "追加打开 Markdown 文件（UTF-8），已打开的文件会自动跳过" : "选择一个或多个 Markdown 文件（UTF-8），替换当前打开的文件"
+        guard picker.runModal() == .OK, !picker.urls.isEmpty else { return }
+        do { try openFiles(picker.urls, appending: appending) }
+        catch { alert("无法读取文件", error.localizedDescription) }
     }
+
+    func openFiles(_ urls: [URL], appending: Bool) throws {
+        if !appending && saveFailed {
+            retryFailedSaves()
+            guard !saveFailed else { alert("请先保存当前编辑", "修复文件权限或文件位置后，再切换文件。"); return }
+        }
+        let retained = appending ? notes : []
+        var seen = Set(retained.map { $0.url.resolvingSymlinksInPath().standardizedFileURL })
+        let additions = try urls.filter { seen.insert($0.resolvingSymlinksInPath().standardizedFileURL).inserted }
+            .map(NoteFile.init)
+        guard !additions.isEmpty else { return }
+        notes = retained + additions
+        documentsChanged()
+    }
+
+    func closeFile(_ id: String) {
+        guard let index = notes.firstIndex(where: { $0.id == id }) else { return }
+        let note = notes[index]
+        if note.saveFailed {
+            save(note.content, to: note)
+            guard !note.saveFailed else { return }
+        }
+        notes.remove(at: index)
+        documentsChanged()
+    }
+
+    func documentsChanged() {
+        updateFileNames()
+        remember()
+        loadNote()
+    }
+
     func registerShortcut() {
         if let key = hotKey { UnregisterEventHotKey(key); hotKey = nil }
         if handler == nil {
@@ -636,7 +716,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
     }
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         if saveFailed {
-            save(content)
+            retryFailedSaves()
             if saveFailed {
                 let alert = NSAlert(); alert.messageText = "仍有未保存的编辑"; alert.informativeText = "退出会丢失未保存内容。"
                 alert.addButton(withTitle: "返回便签"); alert.addButton(withTitle: "仍然退出")
@@ -648,7 +728,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
     func applicationWillTerminate(_ notification: Notification) {
         if let mouseMonitor { NSEvent.removeMonitor(mouseMonitor) }
         privacyPointerTimer?.invalidate()
-        timer?.invalidate(); scopedURL?.stopAccessingSecurityScopedResource()
+        timer?.invalidate(); notes.removeAll()
         if let key = hotKey { UnregisterEventHotKey(key) }
         if let handler { RemoveEventHandler(handler) }
     }

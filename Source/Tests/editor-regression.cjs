@@ -152,7 +152,7 @@ console.log('PASS: portable card tags, legacy migration, front matter, CRLF, and
 context.colored='\uFEFF---\r\ntitle: Notes\r\n---\r\n<!-- jots:card fg=#123ABC first bg=#F5E5AD -->\r\n'
  + '# 第一张\r\n\r\n<!-- jots:card folded height=240 bg=#b8d9f0 -->\r\n\r\n- [ ] 第二张';
 assert.equal(run('updateBlocks(colored); documentSource()'),context.colored);
-assert.equal(run('layoutInFile&&cardColors.get(0).fg==="#123ABC"&&cardColors.get(1).bg==="#b8d9f0"'),true);
+assert.equal(run('currentNote.layoutInFile&&cardColors.get(0).fg==="#123ABC"&&cardColors.get(1).bg==="#b8d9f0"'),true);
 assert.match(run('moveBlock(1,0); documentSource()'),/<!-- jots:card first folded height=240 bg=#b8d9f0 -->/);
 assert.match(run('documentSource()'),/<!-- jots:card bg=#F5E5AD fg=#123ABC -->/);
 assert.equal(run('updateBlocks(colored); cardColors.delete(0); documentSource().includes("#123ABC")'),false);
@@ -187,3 +187,34 @@ assert.equal(progressStyle['--progress-size'],'25%');
 context.progressScroller.scrollHeight=100;
 run('updateScrollProgress(progressScroller,progressTrack)');
 assert.equal(context.progressTrack.hidden,true);
+
+// Document boundaries are independent of Markdown syntax, including unclosed fences.
+context.Option=class {constructor(text,value){Object.assign(this,{text,value});}};
+elements.documentPicker.replaceChildren=()=>{};
+context.files=[
+ {name:'note.md',noteID:'/a/note.md',imageHost:'alpha',text:'[link]: https://example.com\n\n![A](same.png)\n\n'+marker+'\n\n```\nopen'},
+ {name:'note.md',noteID:'/b/note.md',imageHost:'beta',text:'[link] ![B](same.png)\n\n'+marker+'\n\n正文'}
+];
+run('loadNotes(files,12)');
+assert.equal(run('blocks.length'),4);
+assert.match(run('render(blocks[0],0)'),/jots-image:\/\/alpha\/same.png/);
+assert.match(run('render(blocks[2],2)'),/jots-image:\/\/beta\/same.png/);
+assert.doesNotMatch(run('render(blocks[2],2)'),/example.com/);
+run('moveBlock(1,2); folded.add(3); persistCardLayout(3)');
+assert.equal(messages.at(-1).noteID,'/b/note.md');
+assert.equal(messages.at(-1).revision,12);
+assert.match(messages.at(-1).value,/jots:card folded/);
+assert.doesNotMatch(messages.at(-1).value,/open/);
+assert.equal(run('documentSource(notes[0])'),context.files[0].text);
+console.log('PASS: independent file boundaries, references, local images, layout and save routing');
+
+run('selectNote(notes[1]);toggleSource();$("sourceEditor").value="保存后关闭";changeFiles("closeFile")');
+assert.equal(messages.at(-2).type,'save');
+assert.equal(messages.at(-2).value,'保存后关闭');
+assert.equal(messages.at(-1).type,'closeFile');
+assert.equal(messages.at(-1).noteID,'/b/note.md');
+assert.equal(messages.at(-1).revision,12);
+run('loadNotes([],13);changeFiles("appendFiles")');
+assert.equal(messages.at(-1).type,'appendFiles');
+assert.equal(messages.at(-1).revision,13);
+console.log('PASS: save before close and append from empty window');

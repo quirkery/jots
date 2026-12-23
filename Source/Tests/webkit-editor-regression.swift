@@ -148,7 +148,46 @@ final class EditorRegression: NSObject, WKNavigationDelegate, WKScriptMessageHan
           editor.dispatchEvent(new CompositionEvent('compositionend',{bubbles:true}));
           editor.dispatchEvent(new InputEvent('input',{inputType:'insertFromComposition',bubbles:true}));
           check(editor.querySelector('strong')?.textContent==='中文'&&documentSource()==='**中文**','committed composition can render Markdown');
-          return 'PASS: WebKit keystrokes, inline Markdown, delimiter deletion, caret, undo, source round-trip, and composition';
+          {
+            const first='甲'+cardSeparator+'乙';
+            const second='丙'+cardSeparator+'丁';
+            loadNotes([{name:'一.md',noteID:'a',text:first},{name:'二.md',noteID:'b',text:second}],7);
+            const labels=()=>Array.from(document.querySelectorAll('.card-document'),el=>el.textContent).join(',');
+            check(labels()==='一.md,一.md,二.md,二.md','four labeled cards');
+            document.querySelectorAll('.card-heading')[2].click();
+            check(documentSource(notes[0])===first&&documentSource(notes[1]).includes('first folded'),'fold only second file');
+            edit(3);type('新增');finish();
+            check(notes[1].text.includes('新增')&&notes[0].text===first,'edit second file');
+            toggleSource();
+            check($('sourceEditor').value===notes[1].text,'source is per file');
+            $('sourceEditor').value='单张';
+            $('documentPicker').value='a';
+            $('documentPicker').dispatchEvent(new Event('change'));
+            check($('sourceEditor').value===first&&notes[1].text==='单张','switch source files');
+            finish();addCard();finish();
+            check(labels()==='一.md,一.md,一.md,二.md'&&notes[1].text==='单张','append within selected file');
+            loadNote(first,'一.md');
+            check(!labels()&&$('documentPicker').hidden,'single file has no labels');
+            const files=['a','b','c'].map(noteID=>({noteID,name:noteID+'.md',text:noteID}));
+            loadNotes(files.slice(0,2),8);
+            edit(1);type('新');
+            $('appendFilesButton').click();
+            check(!editor&&notes[1].text.includes('新'),'append commits pending edits');
+            files[1].text=notes[1].text;
+            loadNotes(files,9);
+            check(currentNote.noteID==='b'&&labels()==='a.md,b.md,c.md','append retains selection and order');
+            toggleSource();$('sourceEditor').value='改动';
+            $('closeFileButton').click();
+            check(!sourceMode&&notes[1].text==='改动','close commits source edits');
+            loadNotes([files[0],files[2]],10);
+            check(currentNote.noteID==='c'&&labels()==='a.md,c.md','close selects adjacent document');
+            loadNotes([],11);
+            check(!$('cards').children.length&&$('closeFileButton').hidden&&$('addCardButton').disabled&&
+                  $('sourceButton').disabled&&!$('appendFilesButton').disabled,'empty window');
+            loadNotes([files[0]],12);
+            check(currentNote.noteID==='a'&&!$('addCardButton').disabled&&!$('closeFileButton').hidden,'reopen');
+          }
+          return 'PASS: multiple documents, WebKit keystrokes, inline Markdown, delimiter deletion, caret, undo, source round-trip, and composition';
         })()
         """#) { result, error in
             if let error {
